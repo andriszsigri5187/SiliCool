@@ -10,6 +10,24 @@ final class Updater {
     /** A tesztelői kódok lenyomatai. */
     static final String TESTERS = "https://raw.githubusercontent.com/andriszsigri5187/SiliCool/main/testers.txt";
 
+    /** Pár bájtos fájl a legutóbbi verziószámmal: ezt sűrűn is lehet nézni, a GitHub API-t óránként csak 60-szor. */
+    static final String LATEST = "https://raw.githubusercontent.com/andriszsigri5187/SiliCool/main/latest.txt";
+
+    /** A fájl első verziószáma, vagy üres. */
+    static String latest(String file) {
+        for (String l : file.split("\n")) if (l.trim().matches("\\d{1,4}(\\.\\d{1,4}){1,3}")) return l.trim();
+        return "";
+    }
+    /**
+     * Kell-e most a teljes lekérdezés. 6 óránként mindenképp; különben csak új verziószámnál, amiről még nem szóltunk.
+     * Ha egy számhoz még nem volt (nekünk szóló) kiadás, 10 percenként próbálja újra.
+     */
+    static boolean needApi(String latest, String current, String noted, String skipped, String missed, long missAgeMs, long apiAgeMs) {
+        if (apiAgeMs < 0 || apiAgeMs >= 6 * 3600000L) return true;
+        if (latest.isEmpty() || compare(latest, current) <= 0 || latest.equals(noted) || latest.equals(skipped)) return false;
+        return !latest.equals(missed) || missAgeMs < 0 || missAgeMs >= 600000L;
+    }
+
     static final class Release {
         final String version, notes, url;
         Release(String version, String notes, String url) { this.version = version; this.notes = notes; this.url = url; }

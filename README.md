@@ -20,7 +20,7 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 
 - **Auto mode:** Daily profile, switches for selected games, and drops to low clocks while charging with the screen off.
 - **Honest readings:** every value is read back, and a check mark appears only when a limit is proven.
-- **Update notice** in the app, with the list of changes. It asks GitHub when you open the app and about every 6 hours in the background, shows a notification, sends no data from the phone and can be turned off.
+- **Update notice** in the app, with the list of changes. It asks GitHub when you open the app and about every 5 minutes in the background (less often while the phone sleeps), shows a notification, sends no data from the phone and can be turned off.
 - **Side panel** with three built-in apps by the same author, hidden until you open it:
   - *Torch Level:* flashlight brightness, separate LEDs, timer (root, Hungarian only).
   - *Töltés Hő:* a Magisk module that **raises** the charging heat limits by up to 4 °C, never above 45 °C (root, Hungarian only). Read the warning below.

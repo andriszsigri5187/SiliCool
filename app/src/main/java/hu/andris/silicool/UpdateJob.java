@@ -6,36 +6,58 @@ import android.content.*;
 
 /** Háttérben is megnézi, van-e új verzió, és értesítést küld. Csak lekérdez, semmit nem tölt le és nem telepít. */
 public final class UpdateJob extends JobService {
-    private static final int JOB = 7001, NOTE = 3;
-    private static final long PERIOD = 6 * 3600000L;
+    private static final int JOB = 7001, QUICK = 7002, NOTE = 3;
+    /** Az Android 15 percnél sűrűbb ismétlést nem enged; a kettő között egy 5 perces, magát újraindító munka dolgozik. */
+    private static final long PERIOD = 15 * 60000L, STEP = 5 * 60000L;
+    private static final Object LOCK = new Object();
 
     /** Az automatikus keresés kapcsolójához igazítja az ütemezést; a már futó időzítést nem kezdi újra. */
     static void sync(Context c) {
         JobScheduler s = (JobScheduler) c.getSystemService(JOB_SCHEDULER_SERVICE);
-        if (!c.getSharedPreferences("cc", 0).getBoolean("updAuto", true)) { s.cancel(JOB); return; }
-        for (JobInfo j : s.getAllPendingJobs()) if (j.getId() == JOB && j.getIntervalMillis() == PERIOD) return;
-        s.schedule(new JobInfo.Builder(JOB, new ComponentName(c, UpdateJob.class)).setPeriodic(PERIOD).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
+        if (!c.getSharedPreferences("cc", 0).getBoolean("updAuto", true)) { s.cancel(JOB); s.cancel(QUICK); return; }
+        boolean slow = false, quick = false;
+        for (JobInfo j : s.getAllPendingJobs()) {
+            slow |= j.getId() == JOB && j.getIntervalMillis() == PERIOD;
+            quick |= j.getId() == QUICK;
+        }
+        if (!slow) s.schedule(job(c, JOB).setPeriodic(PERIOD).build());
+        if (!quick) quick(c, s);
     }
+    private static JobInfo.Builder job(Context c, int id) {
+        return new JobInfo.Builder(id, new ComponentName(c, UpdateJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true);
+    }
+    private static void quick(Context c, JobScheduler s) { s.schedule(job(c, QUICK).setMinimumLatency(STEP).build()); }
 
     @Override public boolean onStartJob(final JobParameters p) {
         final Controller ctl = Controller.get(this); // nyelv és szint; rootot nem kér
-        final SharedPreferences prefs = getSharedPreferences("cc", 0);
         new Thread("update-job") { @Override public void run() {
-            boolean retry = false;
-            try {
-                Updater.Release r = Updater.check(version(UpdateJob.this), ctl.level());
-                if (r == null) prefs.edit().putLong("updLast", System.currentTimeMillis()).apply();
-                else {
-                    prefs.edit().putLong("updLast", 0).apply(); // megnyitáskor rögtön jöjjön az ablak
-                    if (Updater.worthNotice(r, prefs.getString("updSkip", ""), prefs.getString("updNoted", "")) && show(UpdateJob.this, r)) prefs.edit().putString("updNoted", r.version).apply();
-                }
-            } catch (java.io.IOException e) { retry = true; }
-            catch (org.json.JSONException e) { /* legközelebb */ }
-            jobFinished(p, retry);
+            synchronized (LOCK) {
+                try { check(getSharedPreferences("cc", 0), ctl.level()); }
+                catch (java.io.IOException e) { /* nincs net: pár perc múlva újra */ }
+                catch (org.json.JSONException e) { /* legközelebb */ }
+            }
+            jobFinished(p, false);
+            if (p.getJobId() == QUICK && getSharedPreferences("cc", 0).getBoolean("updAuto", true)) quick(getApplicationContext(), (JobScheduler) getSystemService(JOB_SCHEDULER_SERVICE));
+            else sync(getApplicationContext()); // ha az 5 perces lánc megszakadt volna, itt újraindul
         } }.start();
         return true;
     }
-    @Override public boolean onStopJob(JobParameters p) { return true; }
+    @Override public boolean onStopJob(JobParameters p) { return p.getJobId() == QUICK; }
+
+    private void check(SharedPreferences prefs, int level) throws java.io.IOException, org.json.JSONException {
+        long now = System.currentTimeMillis();
+        long probe = now - prefs.getLong("updProbe", 0);
+        if (probe >= 0 && probe < STEP - 60000L) return; // a két munka ne kérdezzen egymás után
+        String current = version(this), latest = "";
+        try { latest = Updater.latest(Updater.get(Updater.LATEST)); }
+        catch (java.io.IOException e) { if (!String.valueOf(e.getMessage()).startsWith("HTTP")) throw e; }
+        prefs.edit().putLong("updProbe", now).apply();
+        if (!Updater.needApi(latest, current, prefs.getString("updNoted", ""), prefs.getString("updSkip", ""), prefs.getString("updMiss", ""), now - prefs.getLong("updMissAt", 0), now - prefs.getLong("updApi", 0))) return;
+        prefs.edit().putString("updMiss", latest).putLong("updMissAt", now).apply(); // hiba esetén se kérdezgesse 5 percenként
+        Updater.Release r = Updater.check(current, level);
+        prefs.edit().putLong("updApi", now).putLong("updLast", r == null ? now : 0).apply(); // ha van új, megnyitáskor rögtön jöjjön az ablak
+        if (Updater.worthNotice(r, prefs.getString("updSkip", ""), prefs.getString("updNoted", "")) && show(this, r)) prefs.edit().putString("updNoted", r.version).apply();
+    }
 
     static String version(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }

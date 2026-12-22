@@ -190,6 +190,13 @@ public class EngineTest {
         ok(rel != null && rel.version.equals("1.0.10") && rel.notes.isEmpty(), "legújabb kiadás; vázlat és idegen link kihagyva");
         ok(Updater.newest(js, "1.0.10", 0) == null, "ugyanarra a verzióra nem szól");
         ok(Updater.worthNotice(rel, "", "") && !Updater.worthNotice(rel, "1.0.10", "") && !Updater.worthNotice(rel, "", "1.0.10") && !Updater.worthNotice(null, "", ""), "értesítés: egyszer szól, a kihagyottról nem");
+        ok(Updater.latest("1.0.4.6\r\n").equals("1.0.4.6") && Updater.latest("404: Not Found").isEmpty() && Updater.latest("").isEmpty(), "latest.txt beolvasása");
+        long mi = 60000L, hr = 60 * mi; String cu = "1.0.4.6.PRE.BETA";
+        ok(!Updater.needApi("1.0.4.6", cu, "", "", "", hr, hr) && !Updater.needApi("", cu, "", "", "", hr, hr), "sűrű ellenőrzés: ha nincs új, nem terheli a GitHubot");
+        ok(Updater.needApi("1.0.4.7", cu, "", "", "", hr, hr) && Updater.needApi("1.0.4.8", cu, "1.0.4.7", "", "1.0.4.7", mi, mi), "sűrű ellenőrzés: új számnál azonnal lekérdez");
+        ok(!Updater.needApi("1.0.4.7", cu, "1.0.4.7", "", "", hr, hr) && !Updater.needApi("1.0.4.7", cu, "", "1.0.4.7", "", hr, hr), "sűrű ellenőrzés: amiről szólt vagy kihagyott, azt nem kérdezi újra");
+        ok(!Updater.needApi("1.0.4.7", cu, "", "", "1.0.4.7", 5 * mi, hr) && Updater.needApi("1.0.4.7", cu, "", "", "1.0.4.7", 11 * mi, hr), "sűrű ellenőrzés: ha még nincs kint a kiadás, 10 perc múlva újra");
+        ok(Updater.needApi("", cu, "", "", "", hr, 6 * hr) && Updater.needApi("", cu, "", "", "", hr, -5), "sűrű ellenőrzés: 6 óránként és óraátállításnál teljes lekérdezés");
         String body = "## Magyar\r\n- **Uj** gomb\r\n\r\n## English\r\n- New button";
         ok(Updater.notes(body, false).equals("•  Uj gomb") && Updater.notes(body, true).equals("•  New button") && Updater.notes("Javitas", true).equals("Javitas"), "változások a választott nyelven");
         // --- Tesztelői szintek ---

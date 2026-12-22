@@ -442,7 +442,7 @@ public final class MainActivity extends Page implements Controller.Listener {
             if (prefs().getBoolean("updAuto", true)) askNotifications();
         } });
         updateLabel();
-        root.addView(text(L.s("Megnyitáskor és kb. 6 óránként a háttérben megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub when you open the app and about every 6 hours in the background, and notifies you. It sends no data from your phone and never installs by itself."), 13, GRAY, false), wide());
+        root.addView(text(L.s("Megnyitáskor és kb. 5 percenként a háttérben is megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Alvó telefonnál a rendszer ritkíthatja. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub when you open the app and about every 5 minutes in the background, and notifies you. The system may do it less often while the phone sleeps. It sends no data from your phone and never installs by itself."), 13, GRAY, false), wide());
 
         root.addView(label(L.s("Tesztelői program", "Tester program")));
         Tester.build(this, ctl, card(root), level);
