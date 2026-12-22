@@ -171,6 +171,7 @@ public class EngineTest {
             e.over.clear();
         }
         account();
+        modules(a.length > 0 ? a[0] : "/bin/sh");
         // --- Előrelátó hővédelem ---
         for (int pass = 0; pass < 2; pass++) {
             Path keepR = R; R = Files.createTempDirectory("er"); w("proc/sys/kernel/random/boot_id", "q"); cpu(0, "0", "2200000 1800000 1400000 1000000 600000 300000"); w(T + "0/type", "cpu_big"); w(T + "0/temp", "60000"); stat(1, 1);
@@ -242,6 +243,38 @@ public class EngineTest {
         le.reset(); le.sh.use(new RootShell(shBin, true)); le.discover(); ok(le.canWrite() && le.apply(le.profile(Engine.BALANCED)) == null, "váltás vissza rootra");
         try { new RootShell("/bin/false", true).open(); ok(false, "megtagadás"); } catch (RootShell.ShellException x) { ok(true, "megtagadás: " + x.getMessage()); }
         System.out.println(n + " teszt"); java.lang.System.exit(System.exitCode);
+    }
+    static File zip(String... kv) throws Exception {
+        File f = File.createTempFile("mod", ".zip"); java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(f));
+        for (int i = 0; i < kv.length; i += 2) { z.putNextEntry(new java.util.zip.ZipEntry(kv[i])); z.write(kv[i + 1].getBytes("UTF-8")); z.closeEntry(); } z.close(); return f;
+    }
+    static String bad(File f) { try { Modules.inspect(f); return ""; } catch (IOException e) { return e.getMessage(); } }
+    static void modules(String bin) throws Exception {
+        Path keep = R; R = Files.createTempDirectory("mo"); Modules.DIR = R + "/modules"; RootShell s = new RootShell(bin, false);
+        w("modules/torch/module.prop", "id=torch\r\nname=Torch | Level=2\r\nversion=v1.3\r\nauthor=Andris\r\ndescription=leírás ékezettel"); w("modules/torch/service.sh", "x");
+        w("modules/chipboost/module.prop", "id=chipboost\nname=ChipBoost Pro"); w("modules/chipboost/disable", ""); w("modules/chipboost/system/x", ""); w("modules/ures/x", ""); w("modules/rossz nev/module.prop", "id=a");
+        List<Modules.Module> l = Modules.parse(s.run(Modules.list())); ok(l.size() == 2 && l.get(0).id.equals("chipboost") && l.get(0).off && l.get(0).system && l.get(1).title().equals("Torch | Level=2") && l.get(1).boot && !l.get(1).off && l.get(1).about.equals("leírás ékezettel"), "modulok: lista, CRLF, különleges jelek a névben, hibás mappa kihagyva");
+        ok(s.run(Modules.flag("torch", false, true)).contains("OK") && Files.exists(R.resolve("modules/torch/disable")) && s.run(Modules.flag("torch", false, false)).contains("OK") && !Files.exists(R.resolve("modules/torch/disable")), "modulok: ki- és bekapcsolás");
+        ok(s.run(Modules.flag("torch", true, true)).contains("OK") && Modules.parse(s.run(Modules.list())).get(1).removing && s.run(Modules.flag("torch", true, false)).contains("OK") && !s.run(Modules.flag("nincs", true, true)).contains("OK"), "modulok: törlés jelölése és visszavonása");
+        int no = 0; for (String x : new String[]{"../x", "a b", "a;reboot", "$(id)", "", "x/../y"}) try { Modules.flag(x, true, true); } catch (IllegalArgumentException e) { no++; } ok(no == 6, "modulok: veszélyes azonosítóval nem fut parancs");
+        Modules.Module m = Modules.inspect(zip("module.prop", "id=teszt\nname=Teszt\nversion=1\nauthor=Én", "customize.sh", "", "service.sh", "", "system/etc/x", "", "sepolicy.rule", "", "zygisk/arm64-v8a.so", ""));
+        ok(m.id.equals("teszt") && m.author.equals("Én") && m.installer && m.boot && m.system && m.sepolicy && m.zygisk && !m.props && m.effects().split("\n").length == 5, "modulok: telepítés előtti átnézés");
+        File junk = File.createTempFile("abc", ".zip"); Files.write(junk.toPath(), new byte[]{1, 2, 3});
+        ok(bad(zip("valami/module.prop", "id=x")).contains("module.prop") && bad(zip("module.prop", "id=../../x")).contains("azonos") && bad(junk).contains("ZIP"), "modulok: nem modult nem enged");
+        m = new Modules.Module(); m.id = "chipboost_pro"; ok(Modules.conflicts(m), "modulok: ütközés jelzése");
+        // a telepítőparancs álmagiskkal
+        w("bin/magisk", "#!/bin/sh\necho \"arg:$1 $2\"; [ -f \"$2\" ]"); R.resolve("bin/magisk").toFile().setExecutable(true); File ok1 = zip("module.prop", "id=ab");
+        List<String> o = s.run("PATH=" + R + "/bin:$PATH; " + Modules.install(ok1.getPath())); ok(o.contains("RC=0") && o.get(0).equals("arg:--install-module " + ok1.getPath()) && s.run(Modules.install("/nincs.zip")).contains("RC=1"), "modulok: telepítőparancs és hibakód");
+        // appkezelő
+        Set<String> used = new HashSet<String>(Arrays.asList("com.en.launcherem", "com.google.android.inputmethod.latin")); boolean lk = true;
+        for (String x : new String[]{"android", "com.android.systemui", "com.android.settings", "com.android.phone", "com.miui.home", "com.google.android.gms", "com.topjohnwu.magisk", "moe.shizuku.privileged.api", "hu.andris.silicool", "com.en.launcherem", "com.google.android.inputmethod.latin", "x; reboot"}) lk &= AppTools.locked(x, used);
+        ok(lk && !AppTools.locked("com.facebook.katana", used) && !AppTools.locked("com.miui.player", used), "appok: a fontos rendszerappok zárolva");
+        w("bin/pm", "#!/bin/sh\nF=" + R + "/off\ncase \"$1\" in disable-user) [ \"$4\" = com.tilt.ott ] && { echo 'SecurityException: Cannot disable'; exit 1; }; echo \"package:$4\" >> $F;; enable) grep -vx \"package:$4\" $F > $F.2; cat $F.2 > $F;; list) cat $F;; esac"); w("off", "package:mas.app"); R.resolve("bin/pm").toFile().setExecutable(true);
+        s.run("PATH=" + R + "/bin:$PATH"); List<String> d = s.run(AppTools.disable("com.facebook.katana", true)), t = s.run(AppTools.disable("com.tilt.ott", true)), v = s.run(AppTools.disable("com.facebook.katana", false));
+        ok(AppTools.done(d, true) && AppTools.done(v, false) && !AppTools.done(t, true) && AppTools.reason(t).contains("SecurityException") && g("off").equals("package:mas.app"), "appok: letiltás, visszakapcsolás, és ha a rendszer nem engedi, azt is kiírja");
+        w("bin/cmd", "#!/bin/sh\nF=" + R + "/op\n[ \"$2\" = set ] && echo \"$6: $7\" > $F || cat $F"); R.resolve("bin/cmd").toFile().setExecutable(true);
+        ok(AppTools.done(s.run(AppTools.background("a.b", true)), true) && AppTools.done(s.run(AppTools.background("a.b", false)), false) && !AppTools.done(new ArrayList<String>(), false), "appok: háttérfutás korlátozása és visszaolvasása");
+        s.close(); R = keep;
     }
     static final Map<String, String[]> USERS = new HashMap<String, String[]>(); // email -> jelszó, uid
     static final Map<String, String> DOCS = new HashMap<String, String>();

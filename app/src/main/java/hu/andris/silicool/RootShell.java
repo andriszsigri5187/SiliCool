@@ -60,9 +60,10 @@ final class RootShell {
         }
     }
 
-    synchronized List<String> run(String cmd) throws ShellException {
+    synchronized List<String> run(String cmd) throws ShellException { return run(cmd, 8000); }
+    synchronized List<String> run(String cmd, long timeoutMs) throws ShellException {
         open();
-        return raw(cmd, 8000, L.s("A parancs nem válaszolt időben.", "The command did not respond in time."));
+        return raw(cmd, timeoutMs, L.s("A parancs nem válaszolt időben.", "The command did not respond in time."));
     }
 
     private List<String> raw(String cmd, long timeoutMs, String timeoutMsg) throws ShellException {

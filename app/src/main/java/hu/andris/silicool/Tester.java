@@ -14,8 +14,8 @@ final class Tester {
 
     static void build(final MainActivity a, final Controller ctl, LinearLayout k, int level) {
         k.addView(a.text(L.s("Nálad most: ", "Your level: ") + name(level), 17, WHITE, true));
-        k.addView(a.text(L.s("•  Stabil: kipróbált, működő verziók\n•  Béta: előbb megkapod az új verziót, van fiók mentéssel, hőfokgrafikon és gyors hibajelentés\n•  Fejlesztői: ezeken felül saját és átírható profilok, kísérleti funkciók, részletes napló, fejlesztői verziók\n\nA helyek száma korlátozott, belépni csak a készítőtől kapott kóddal lehet.",
-            "•  Stable: tested, working versions\n•  Beta: you get new versions earlier, with an account and backup, temperature chart and quick bug report\n•  Developer: all that plus your own and editable profiles, experimental features, detailed log, developer versions\n\nPlaces are limited, and you can join only with a code from the developer."), 14, GRAY, false));
+        k.addView(a.text(L.s("•  Stabil: kipróbált, működő verziók\n•  Béta: előbb megkapod az új verziót, van fiók mentéssel, appkezelő, hőfokgrafikon és gyors hibajelentés\n•  Fejlesztői: ezeken felül Magisk-modulkezelő, saját és átírható profilok, kísérleti funkciók, részletes napló, fejlesztői verziók\n\nA helyek száma korlátozott, belépni csak a készítőtől kapott kóddal lehet.",
+            "•  Stable: tested, working versions\n•  Beta: you get new versions earlier, with an account and backup, app control, temperature chart and quick bug report\n•  Developer: all that plus a Magisk module manager, your own and editable profiles, experimental features, detailed log, developer versions\n\nPlaces are limited, and you can join only with a code from the developer."), 14, GRAY, false));
         final boolean p = ctl.pending();
         if (level == Pass.STABLE) {
             if (p) k.addView(a.text(L.s("A kódod jó (", "Your code is fine (") + name(ctl.code()) + L.s("). Már csak be kell lépned.", "). You only need to sign in."), 15, 0xFFFBBF24, true), a.wide());

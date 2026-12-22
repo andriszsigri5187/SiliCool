@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 /** Önellenőrzés: végignézi, mi érhető el a telefonon. Csak olvas, semmit nem állít át. */
 final class SelfCheck {
-    private static final Pattern RISKY = Pattern.compile("chip.?boost|thermal|charge|perf|boost|tweak|cooling|throttl|overclock", Pattern.CASE_INSENSITIVE);
+    static final Pattern RISKY = Pattern.compile("chip.?boost|thermal|charge|perf|boost|tweak|cooling|throttl|overclock", Pattern.CASE_INSENSITIVE);
 
     /** Soronként: jel (✓ ? ✗ !), szóköz, cím, tabulátor, magyarázat. */
     static List<String> run(Engine e, Turbo t, Charge c, String ownPackage) throws RootShell.ShellException {

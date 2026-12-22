@@ -108,6 +108,9 @@ final class Drawer {
         own(R.drawable.tool_torch, "Torch Level", "hu.sajat.torch.MainActivity");
         own(R.drawable.tool_charge, "Töltés Hő", "hu.sajat.hoto.MainActivity");
         own(R.drawable.icon, "DSU Váltó", "hu.sajat.osb.MainActivity");
+        int lv = Controller.get(a).level();
+        if (lv >= Pass.BETA) item(a.getDrawable(R.drawable.tool_apps), L.s("Appkezelő", "App control"), new Runnable() { @Override public void run() { start(new Intent(a, AppsPage.class)); } });
+        if (lv == Pass.DEV) item(a.getDrawable(R.drawable.tool_modules), L.s("Modulok", "Modules"), new Runnable() { @Override public void run() { start(new Intent(a, ModulesPage.class)); } });
         boolean first = true;
         for (Map.Entry<String, String> e : all.entrySet()) {
             final String p = pkg(e.getKey());

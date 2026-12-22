@@ -1,0 +1,129 @@
+package hu.andris.silicool;
+
+import android.app.AlertDialog;
+import android.content.*;
+import android.net.Uri;
+import android.view.View;
+import android.widget.*;
+import java.io.*;
+import java.util.*;
+
+/** Magisk modulok kezelése és telepítése ZIP-ből. */
+public final class ModulesPage extends ToolPage {
+    private static final long MAX = 300L << 20;
+    private TextView info;
+    private LinearLayout list, tools;
+    private List<Modules.Module> mods = new ArrayList<Modules.Module>();
+    private boolean changed;
+
+    @Override String title() { return L.s("Modulok", "Modules"); }
+    @Override String subtitle() { return "Magisk / KernelSU"; }
+    @Override int icon() { return R.drawable.tool_modules; }
+
+    @Override void fill() {
+        card(root).addView(info = text(L.s("Betöltés…", "Loading…"), 14, GRAY, false));
+        root.addView(tools = col());
+        root.addView(list = col());
+        load();
+    }
+
+    private void load() {
+        go(new Work<List<Modules.Module>>() { @Override public List<Modules.Module> run(RootShell sh) throws Exception {
+            sh.open();
+            if (sh.uid != 0) throw new IOException(L.s("🔒 Root szükséges. A modulok a rendszer zárt részében vannak, oda a Shizuku nem fér hozzá.", "🔒 Root required. Modules live in a protected part of the system that Shizuku cannot reach."));
+            return Modules.parse(sh.run(Modules.list()));
+        } }, new Done<List<Modules.Module>>() { @Override public void got(List<Modules.Module> r) { mods = r; show(); } },
+        new Done<String>() { @Override public void got(String e) { info.setText(e); info.setTextColor(WARN); tools.removeAllViews(); list.removeAllViews(); } });
+    }
+
+    private void show() {
+        boolean wait = changed;
+        for (Modules.Module m : mods) wait |= m.pending || m.removing;
+        info.setText(wait ? L.s("A változások újraindítás után lépnek életbe.", "Changes take effect after a restart.") : mods.size() + L.s(" modul van telepítve.", " modules installed."));
+        info.setTextColor(wait ? WARN : GOOD);
+        tools.removeAllViews();
+        add(tools, L.s("Modul telepítése ZIP-ből", "Install a module from ZIP"), true, new Runnable() { @Override public void run() { pick(); } });
+        if (wait) add(tools, L.s("Telefon újraindítása", "Restart the phone"), false, new Runnable() { @Override public void run() {
+            dialog(L.s("Újraindítás", "Restart"), L.s("Újraindítod most a telefont?", "Restart the phone now?"), L.s("Újraindítás", "Restart"), new Runnable() { @Override public void run() { cmd("svc power reboot || reboot", null); } });
+        } });
+        tools.addView(text(L.s("Ha egy modul miatt nem indul el a telefon: tartsd nyomva a hangerő le gombot indulás közben. A csökkentett módban a Magisk kikapcsolja az összes modult.",
+            "If a module stops the phone from starting: hold the volume down button while it boots. In safe mode Magisk turns all modules off."), 13, GRAY, false), wide());
+        list.removeAllViews();
+        for (final Modules.Module m : mods) {
+            LinearLayout k = card(list);
+            k.addView(text(m.title(), 16, m.off || m.removing ? GRAY : WHITE, true));
+            k.addView(text((m.version + (m.author.isEmpty() ? "" : "  ·  " + m.author)).trim(), 13, GRAY, false));
+            String s = m.removing ? L.s("Újraindításkor törlődik", "Removed at the next restart") : m.pending ? L.s("Újraindítás után él", "Active after a restart") : m.off ? L.s("Kikapcsolva", "Off") : L.s("Bekapcsolva", "On");
+            k.addView(text(s, 13, m.removing || m.pending ? WARN : m.off ? GRAY : GOOD, false));
+            if (!m.off && Modules.conflicts(m)) k.addView(text(L.s("⚠ A neve alapján ütközhet a SiliCool profiljaival", "⚠ Judging by its name, it may conflict with SiliCool's profiles"), 13, WARN, false));
+            k.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { menu(m); } });
+        }
+    }
+
+    private void menu(final Modules.Module m) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(m.title()).setMessage((m.about.isEmpty() ? "" : m.about + "\n\n") + "ID: " + m.id + "\n" + m.effects().trim()).setNegativeButton(L.s("Bezárás", "Close"), null);
+        if (!m.removing) b.setPositiveButton(m.off ? L.s("Bekapcsolás", "Turn on") : L.s("Kikapcsolás", "Turn off"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { flag(m, false, !m.off); } });
+        b.setNeutralButton(m.removing ? L.s("Mégse törlöm", "Keep it") : L.s("Törlés", "Remove"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+            if (m.removing) flag(m, true, false);
+            else dialog(L.s("Törlés", "Remove"), L.s("Törlöd ezt a modult? Újraindításkor tűnik el.\n\n", "Remove this module? It disappears at the next restart.\n\n") + m.title(), L.s("Törlés", "Remove"), new Runnable() { @Override public void run() { flag(m, true, true); } });
+        } });
+        b.show();
+    }
+    private void flag(final Modules.Module m, boolean remove, boolean on) { cmd(Modules.flag(m.id, remove, on), L.s("Nem sikerült módosítani a modult.", "Could not change the module.")); }
+    private void cmd(final String c, final String fail) {
+        go(new Work<List<String>>() { @Override public List<String> run(RootShell sh) throws Exception { return sh.run(c); } },
+            new Done<List<String>>() { @Override public void got(List<String> r) { if (fail != null && !r.contains("OK")) tell(L.s("Hiba", "Error"), fail); else changed = true; load(); } },
+            new Done<String>() { @Override public void got(String e) { if (fail != null) tell(L.s("Hiba", "Error"), e); } });
+    }
+
+    private void pick() {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"}), 1); }
+        catch (ActivityNotFoundException e) { toast(L.s("Nincs fájlválasztó a telefonon", "There is no file picker on this phone")); }
+    }
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req != 1 || res != RESULT_OK || d == null || d.getData() == null) return;
+        final Uri u = d.getData();
+        final File f = new File(getCacheDir(), "module-install.zip");
+        busy = true;
+        info.setText(L.s("A modul átnézése…", "Checking the module…"));
+        go(new Work<Modules.Module>() { @Override public Modules.Module run(RootShell sh) throws Exception {
+            InputStream in = getContentResolver().openInputStream(u);
+            if (in == null) throw new IOException(L.s("Nem tudtam megnyitni a fájlt.", "Could not open the file."));
+            OutputStream out = new FileOutputStream(f);
+            try {
+                byte[] b = new byte[65536];
+                long all = 0;
+                for (int n; (n = in.read(b)) > 0; ) { if ((all += n) > MAX) throw new IOException(L.s("Túl nagy fájl (300 MB felett).", "The file is too large (over 300 MB).")); out.write(b, 0, n); }
+            } finally { out.close(); in.close(); }
+            return Modules.inspect(f);
+        } }, new Done<Modules.Module>() { @Override public void got(Modules.Module m) { busy = false; show(); ask(m, f); } },
+        new Done<String>() { @Override public void got(String e) { busy = false; f.delete(); show(); tell(L.s("Ezt nem tudom telepíteni", "Cannot install this"), e); } });
+    }
+    private void ask(final Modules.Module m, final File f) {
+        String old = null;
+        for (Modules.Module x : mods) if (x.id.equals(m.id)) old = x.version;
+        String s = (m.version + (m.author.isEmpty() ? "" : "\n" + L.s("Készítő (a modul szerint): ", "Author (as stated): ") + m.author)).trim() + (old == null ? "" : "\n" + L.s("Most fent van: ", "Installed now: ") + old)
+            + (m.about.isEmpty() ? "" : "\n\n" + m.about) + "\n\n" + L.s("Mit csinál:\n", "What it does:\n") + m.effects()
+            + (Modules.conflicts(m) ? "\n" + L.s("⚠ A neve alapján ütközhet a SiliCool profiljaival. Egyszerre csak az egyiket használd.\n", "⚠ Judging by its name, it may conflict with SiliCool's profiles. Use only one of them.\n") : "")
+            + "\n" + L.s("Csak megbízható helyről származó modult telepíts. A modul teljes hozzáférést kap a telefonhoz, és ha hibás, a telefon nem indul el.", "Only install modules from a source you trust. A module gets full access to the phone, and a faulty one can stop it from starting.");
+        new AlertDialog.Builder(this).setTitle(L.s("Telepíted? ", "Install? ") + m.title()).setMessage(s).setCancelable(false)
+            .setNegativeButton(L.s("Mégse", "Cancel"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { f.delete(); } })
+            .setPositiveButton(L.s("Telepítés", "Install"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { install(f); } }).show();
+    }
+    private void install(final File f) {
+        busy = true;
+        info.setText(L.s("Telepítés… ne zárd be", "Installing… do not close"));
+        go(new Work<List<String>>() { @Override public List<String> run(RootShell sh) throws Exception {
+            try { return sh.run(Modules.install(f.getAbsolutePath()), 300000); } finally { f.delete(); }
+        } }, new Done<List<String>>() { @Override public void got(List<String> r) {
+            busy = false;
+            boolean ok = r.contains("RC=0");
+            changed |= ok;
+            StringBuilder s = new StringBuilder();
+            for (String l : r.subList(Math.max(0, r.size() - 40), r.size())) if (!l.startsWith("RC=")) s.append(l).append('\n');
+            tell(ok ? L.s("Telepítve. Indítsd újra a telefont", "Installed. Restart the phone") : L.s("Nem sikerült a telepítés", "Installation failed"), s.toString().trim());
+            load();
+        } }, new Done<String>() { @Override public void got(String e) { busy = false; tell(L.s("Nem sikerült a telepítés", "Installation failed"), e); load(); } });
+    }
+}

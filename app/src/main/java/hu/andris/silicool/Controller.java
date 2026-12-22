@@ -41,7 +41,7 @@ final class Controller {
     volatile boolean connecting;
     volatile boolean shizuku;
 
-    private static RootShell shell(boolean shizuku) {
+    static RootShell shell(boolean shizuku) {
         return shizuku ? new RootShell(new RootShell.Launcher() { @Override public Process open() throws RootShell.ShellException { return Shizuku.openShell(); } })
                 : new RootShell("su", true);
     }
