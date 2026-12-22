@@ -9,4 +9,9 @@
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
     </style>
+    <style name="App.Purple"><item name="android:colorAccent">#FFA78BFA</item></style>
+    <style name="App.Blue"><item name="android:colorAccent">#FF38BDF8</item></style>
+    <style name="App.Green"><item name="android:colorAccent">#FF34D399</item></style>
+    <style name="App.Pink"><item name="android:colorAccent">#FFFF4FB0</item></style>
+    <style name="App.Yellow"><item name="android:colorAccent">#FFFACC15</item></style>
 </resources>

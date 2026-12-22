@@ -29,7 +29,7 @@ final class RangeBar extends View {
         p.setStrokeWidth(6 * dp);
         p.setColor(0xFF33363D);
         c.drawLine(x(0), y, x(count - 1), y, p);
-        p.setColor(isEnabled() ? 0xFFFF3B3B : 0xFF666666);
+        p.setColor(isEnabled() ? Theme.accent() : 0xFF666666);
         c.drawLine(a, y, b, y, p);
         p.setColor(0xFFB9BEC8);
         c.drawCircle(a, y, (active == 1 ? 12 : 9) * dp, p);

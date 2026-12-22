@@ -75,6 +75,8 @@ final class Wizard {
         box.addView(b, a.wide());
     }
 
+    void startCheck() { check(); }
+
     private void check() {
         if (checking) return;
         checking = true;

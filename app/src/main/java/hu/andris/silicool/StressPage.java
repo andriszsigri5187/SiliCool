@@ -55,7 +55,7 @@ final class StressPage {
         k.addView(live = a.text("", 14, WHITE, false));
         k.addView(glBox = new FrameLayout(a), a.wide());
         LinearLayout e = a.card(view);
-        e.addView(a.text(L.s("Eredmény", "Result"), 15, RED, true));
+        e.addView(a.text(L.s("Eredmény", "Result"), 15, Theme.accent(), true));
         e.addView(result = a.text(L.s("Még nem futott teszt.", "No test has run yet."), 14, WHITE, false));
         view.addView(a.text(L.s("Magától leáll, ha a chip tartósan eléri a ", "Stops by itself if the chip stays at ") + Stress.STOP + L.s(" °C-ot, az akku a ", " °C, the battery reaches ") + Stress.STOP_BATTERY
             + L.s(" °C-ot, vagy ha kilépsz erről a fülről. A gyári hővédelem végig működik. A grafikon sebessége az adott teszt legjobb pillanatához viszonyít. Két profilt a pontszámmal hasonlíts össze, ugyanazzal a terheléssel és idővel.", " °C, or you leave this tab. The built-in heat protection stays on throughout. Speed on the chart is relative to the best moment of that test. Compare two profiles by score, with the same load and duration."), 13, GRAY, false));

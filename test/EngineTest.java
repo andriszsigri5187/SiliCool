@@ -157,6 +157,10 @@ public class EngineTest {
         ok(Updater.newest(js, "1.0.10") == null, "ugyanarra a verzióra nem szól");
         String body = "## Magyar\r\n- **Uj** gomb\r\n\r\n## English\r\n- New button";
         ok(Updater.notes(body, false).equals("•  Uj gomb") && Updater.notes(body, true).equals("•  New button") && Updater.notes("Javitas", true).equals("Javitas"), "változások a választott nyelven");
+        // --- Visszajelzés ---
+        String fu = Feedback.url(true, "Akad & fagy?\n#2", "SiliCool 1.0.2"); ok(fu.startsWith(Feedback.ISSUES + "?title=%5BHiba%5D+Akad+%26+fagy%3F+%232&body=Akad+%26+fagy%3F%0A%232%0A%0A---%0ASiliCool+1.0.2"), "visszajelzés helyesen kódolva");
+        ok(Feedback.telegram(true, "a b+c", "").equals("https://t.me/andriszsigri5187?text=SiliCool%20%5BHiba%5D%20a%20b%2Bc%0A%0Aa%20b%2Bc"), "Telegram-link helyesen kódolva");
+        ok(Feedback.title(false, new String(new char[200]).replace('\0', 'x')).length() < 80 && Feedback.body("szia", "").equals("szia"), "hosszú cím levágva, adatok nélkül is megy");
         // --- Angol nyelv ---
         L.en = true; e.relabel(); String hun = ".*[áéíóöőúüűÁÉÍÓÖŐÚÜŰ].*"; w(T + "0/temp", "50000");
         String all = String.join(" ", SelfCheck.run(e, new Turbo(e), new Charge(e), "x")) + e.diagnostics() + new Charge(e).diagnostics() + e.domains.get(0).status + Stress.Stats.verdict(80) + Stress.Stats.limitCheck(1, 2, 3, true) + e.apply(bad);

@@ -2,14 +2,14 @@
 # Build without Gradle. Ubuntu packages: aapt apksigner zipalign dalvik-exchange libandroid-23-java
 # Usage: KEYSTORE=/path/key.keystore KS_ALIAS=silicool KS_PASS=... ./build.sh   (without KEYSTORE a local debug key is created)
 set -e; cd "$(dirname "$0")"
-JAR=/usr/lib/android-sdk/platforms/android-23/android.jar; S=app/src/main; VER=1.0.1
+JAR=/usr/lib/android-sdk/platforms/android-23/android.jar; S=app/src/main; VER=1.0.2
 mkdir -p out/gen out/cls; find out -name '*.class' -delete
 if [ -z "$KEYSTORE" ]; then
   KEYSTORE=debug.keystore KS_ALIAS=debug KS_PASS=android
   [ -f "$KEYSTORE" ] || keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug"
 fi
 export KS_PASS
-aapt package -f -m -J out/gen -M $S/AndroidManifest.xml -S $S/res -I $JAR --min-sdk-version 29 --target-sdk-version 33 --version-code 2 --version-name $VER -F out/u.apk
+aapt package -f -m -J out/gen -M $S/AndroidManifest.xml -S $S/res -I $JAR --min-sdk-version 29 --target-sdk-version 33 --version-code 3 --version-name $VER -F out/u.apk
 javac -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath $JAR -d out/cls $(find $S/java out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/cls
 (cd out && aapt add u.apk classes.dex >/dev/null)

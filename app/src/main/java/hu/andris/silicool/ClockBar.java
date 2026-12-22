@@ -31,8 +31,8 @@ final class ClockBar extends View {
 
     @Override protected void onDraw(Canvas c) {
         bar(c, 0, 1, 2, 0xFF33363D);
-        if (max > min) bar(c, min, max, 5, 0x66FF3B3B);
-        if (cur > 0) bar(c, 0, cur, 2, 0xFFFF3B3B);
+        if (max > min) bar(c, min, max, 5, (Theme.accent() & 0x00FFFFFF) | 0x66000000);
+        if (cur > 0) bar(c, 0, cur, 2, Theme.accent());
         if (max > 0) {
             float w = getWidth(), x = Math.min(max * w, w - 2 * dp);
             p.setColor(Color.WHITE);
