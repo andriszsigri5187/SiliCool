@@ -78,7 +78,7 @@ public final class MainActivity extends Activity implements Controller.Listener 
         top.addView(logo, new LinearLayout.LayoutParams(px(58), px(58)));
         names0.setPadding(px(14), 0, 0, 0);
         names0.addView(text("SiliCool", 24, WHITE, true));
-        TextView ver = text(version() + " BETA", 11, WHITE, true);
+        TextView ver = text(version(), 11, WHITE, true);
         GradientDrawable vg = new GradientDrawable();
         vg.setCornerRadius(px(12));
         vg.setColor((Theme.solid() & 0x00FFFFFF) | 0x8C000000);

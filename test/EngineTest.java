@@ -149,6 +149,7 @@ public class EngineTest {
         ok(sd.apply(sd.profile(Engine.REST)) == null && g(C + "6/scaling_max_freq").equals("1300000"), "gyengébb chipnél a Hűvös is használható");
         R = old;
         // --- Frissítés ---
+        ok(Updater.compare("1.0.3", "1.0.3.BETA") == 0 && Updater.compare("1.0.4", "1.0.3.BETA") > 0 && Updater.compare("1.0.2", "1.0.3.BETA") < 0, "BETA végződés nem zavarja a frissítéskeresést");
         ok(Updater.compare("1.0.10", "1.0.9") > 0 && Updater.compare("1.1", "1.1.0") == 0 && Updater.compare("1.0.1", "2.0") < 0, "verziók összehasonlítása");
         String base = "https://github.com/andriszsigri5187/SiliCool/releases/tag/";
         String js = "[{'tag_name':'v1.0.2','html_url':'" + base + "v1.0.2','prerelease':true,'draft':false,'body':'## Magyar\\r\\n- **Uj** gomb\\r\\n\\r\\n## English\\r\\n- New button'},{'tag_name':'v1.0.10','html_url':'" + base + "v1.0.10','body':null},{'tag_name':'v9.0','draft':true,'html_url':'" + base + "x'},{'tag_name':'v8.0','html_url':'https://gonosz.example/SiliCool/releases/x'}]";
