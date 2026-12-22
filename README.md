@@ -20,13 +20,13 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 
 - **Auto mode:** Daily profile, switches for selected games, and drops to low clocks while charging with the screen off.
 - **Honest readings:** every value is read back, and a check mark appears only when a limit is proven.
-- **Update notice** in the app, with the list of changes. It asks GitHub at most once a day, sends no data from the phone and can be turned off.
+- **Update notice** in the app, with the list of changes. It asks GitHub when you open the app and about every 6 hours in the background, shows a notification, sends no data from the phone and can be turned off.
 - **Side panel** with three built-in apps by the same author, hidden until you open it:
   - *Torch Level:* flashlight brightness, separate LEDs, timer (root, Hungarian only).
   - *Töltés Hő:* a Magisk module that **raises** the charging heat limits by up to 4 °C, never above 45 °C (root, Hungarian only). Read the warning below.
   - *DSU Váltó / Switcher:* loads a GSI system image through Android's own DSU feature and asks before installing.
   - You can also add shortcuts to other apps.
-- **Tester program:** Beta (early version notices, temperature chart, quick bug report) and Developer (editable and shareable profiles, experimental features, detailed log, raw sensors). Places are limited. Apply through [@silicool_test_bot](https://t.me/silicool_test_bot), and if you are accepted you get a code. `testers.txt` holds only hashes of the codes. The Developer level needs an account (email and password, Google Firebase) that backs up profiles and settings. See [PRIVACY.md](PRIVACY.md).
+- **Tester program:** Beta (early version notices, temperature chart, quick bug report) and Developer (editable and shareable profiles, experimental features, detailed log, raw sensors). Places are limited. Apply through [@silicool_test_bot](https://t.me/silicool_test_bot), and if you are accepted you get a code. `testers.txt` holds only hashes of the codes. Both levels need an account (email and password, Google Firebase) that backs up profiles and settings. See [PRIVACY.md](PRIVACY.md).
 - **Quick Settings tile** with a selectable action: Auto mode, next profile, cleanup, 60 Hz or opening the app.
 - **Feedback form** in the app: nothing is sent by itself, you review it and send it on Telegram, as a GitHub issue or elsewhere.
 - **Six accent colors** with a black or gray background.

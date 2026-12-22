@@ -58,6 +58,9 @@ final class Updater {
         return best;
     }
 
+    /** Egy verzióról egyszer szól, a kihagyottról soha. */
+    static boolean worthNotice(Release r, String skipped, String noted) { return r != null && !r.version.equals(skipped) && !r.version.equals(noted); }
+
     static int compare(String a, String b) {
         String[] x = a.split("\\."), y = b.split("\\.");
         for (int i = 0; i < Math.max(x.length, y.length); i++) {

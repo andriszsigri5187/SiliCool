@@ -8,7 +8,7 @@ final class Backup {
     private static final String PKG = "[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+", MODE = "mode_";
     private static final int[] OVER = {Engine.GAMING, Engine.DAILY, Engine.REST, Engine.MEDIUM};
 
-    static boolean managed(String k) { return k.matches("own|over_\\d|threshold|themeColor|themeGray|lang|games|kill|passHash") || k.startsWith(MODE); }
+    static boolean managed(String k) { return k.matches("own|over_\\d|threshold|themeColor|themeGray|lang|games|kill|passHash|passLevel") || k.startsWith(MODE); }
 
     /** Azonos beállításokból mindig ugyanaz a szöveg lesz. */
     static String make(Map<String, ?> prefs) throws JSONException {
@@ -38,7 +38,11 @@ final class Backup {
         if (o.has("themeGray")) m.put("themeGray", o.optBoolean("themeGray"));
         String l = o.optString("lang", ""), h = o.optString("passHash", "");
         if (l.equals("hu") || l.equals("en")) m.put("lang", l);
-        if (h.matches("[0-9a-f]{32}")) m.put("passHash", h);
+        if (h.matches("[0-9a-f]{32}")) {
+            int lv = o.optInt("passLevel", Pass.DEV); // a régi mentésekben még nem volt szint, és csak fejlesztőinek volt fiókja
+            m.put("passHash", h);
+            m.put("passLevel", lv == Pass.DEV ? Pass.DEV : Pass.BETA);
+        }
         for (String k : new String[]{"games", "kill"}) {
             JSONArray a = o.optJSONArray(k);
             if (a == null) continue;
@@ -53,6 +57,9 @@ final class Backup {
         }
         return m;
     }
+
+    /** A mentett kód kell-e az itteni helyett: ha itt nincs, vagy a mentett legalább akkora szintű. */
+    static boolean takePass(int here, Map<String, Object> saved) { return saved.containsKey("passHash") && (Integer) saved.get("passLevel") >= here; }
 
     static final int SAME = 0, UPLOAD = 1, DOWNLOAD = 2, ASK = 3;
     /** Hármas összevetés: mi van itt, mi van a felhőben, és mi volt a legutóbbi közös állapot. */

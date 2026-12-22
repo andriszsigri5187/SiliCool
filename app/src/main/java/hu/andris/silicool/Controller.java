@@ -254,23 +254,28 @@ final class Controller {
     }
 
     volatile Cloud cloud = new Cloud();
-    private int code() { return prefs.getInt("passLevel", Pass.STABLE); }
-    /** Van fejlesztői kód, de még nincs hozzá belépve: addig a fejlesztői rész zárva. */
-    boolean pendingDev() { return code() == Pass.DEV && !cloud.signedIn(); }
-    int level() { return pendingDev() ? Pass.STABLE : code(); }
+    int code() { return prefs.getInt("passLevel", Pass.STABLE); }
+    /** Van tesztelői kód, de még nincs belépve: addig a tesztelői rész zárva. */
+    boolean pending() { return code() > Pass.STABLE && !cloud.signedIn(); }
+    int level() { return pending() ? Pass.STABLE : code(); }
 
     private void loadCloud() {
         Cloud c = new Cloud();
         c.uid = prefs.getString("cloudUid", ""); c.email = prefs.getString("cloudMail", ""); c.refresh = prefs.getString("cloudToken", "");
         cloud = c;
     }
-    /** Háttérszálról. A fejlesztői szintet a beírt vagy a fiókban mentett kód adja, a nyilvános listával ellenőrizve. */
+    /** Háttérszálról. A szintet a beírt vagy a fiókban mentett kód adja, a nyilvános listával ellenőrizve. */
     void signIn(Cloud c, String saved) throws Exception {
-        String h = code() == Pass.DEV ? prefs.getString("passHash", "") : "";
-        if (h.isEmpty() && saved != null) { Object x = Backup.read(saved).get("passHash"); h = x == null ? "" : (String) x; }
-        if (h.isEmpty() || !Pass.listed(Updater.get(Updater.TESTERS), h)) throw new Cloud.CloudException("NO_DEV_CODE");
+        String list = Updater.get(Updater.TESTERS), h = prefs.getString("passHash", "");
+        int lv = code();
+        if (!Pass.listed(list, h)) lv = Pass.STABLE;
+        if (saved != null) {
+            Map<String, Object> m = Backup.read(saved);
+            if (Backup.takePass(lv, m) && Pass.listed(list, (String) m.get("passHash"))) { h = (String) m.get("passHash"); lv = (Integer) m.get("passLevel"); }
+        }
+        if (lv == Pass.STABLE) throw new Cloud.CloudException("NO_CODE");
         cloud = c;
-        prefs.edit().putString("passHash", h).putInt("passLevel", Pass.DEV).putString("cloudUid", c.uid).putString("cloudMail", c.email).putString("cloudToken", c.refresh).putLong("updLast", 0).commit();
+        prefs.edit().putString("passHash", h).putInt("passLevel", lv).putString("cloudUid", c.uid).putString("cloudMail", c.email).putString("cloudToken", c.refresh).putLong("updLast", 0).commit();
         loadOver();
     }
     void signOut() {
@@ -297,10 +302,11 @@ final class Controller {
         Map<String, Object> m;
         try { m = Backup.read(data); } catch (org.json.JSONException x) { return; }
         SharedPreferences.Editor e = prefs.edit();
-        for (String k : prefs.getAll().keySet()) if (Backup.managed(k) && !k.equals("passHash") && !k.equals("lang")) e.remove(k);
+        for (String k : prefs.getAll().keySet()) if (Backup.managed(k) && !k.startsWith("pass") && !k.equals("lang")) e.remove(k);
+        boolean pass = Backup.takePass(code(), m); // magasabb szintet átvesz, alacsonyabbra nem vált vissza
         for (Map.Entry<String, Object> x : m.entrySet()) {
             Object v = x.getValue();
-            if (x.getKey().equals("passHash")) continue; // a kódot a belépés már ellenőrizte
+            if (x.getKey().startsWith("pass") && !pass) continue;
             if (v instanceof Integer) e.putInt(x.getKey(), (Integer) v);
             else if (v instanceof Boolean) e.putBoolean(x.getKey(), (Boolean) v);
             else if (v instanceof String) e.putString(x.getKey(), (String) v);

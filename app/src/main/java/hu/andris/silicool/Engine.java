@@ -423,7 +423,7 @@ final class Engine {
     }
 
     String diagnostics() throws RootShell.ShellException {
-        StringBuilder b = new StringBuilder(L.s("Andris ChipControl 2 – diagnosztika\n", "SiliCool – diagnostics\n"));
+        StringBuilder b = new StringBuilder(L.s("SiliCool – diagnosztika\n", "SiliCool – diagnostics\n"));
         for (Domain d : domains) {
             b.append('\n').append(d.title).append("  ").append(d.path.substring(root.length())).append("\n  governor: ").append(d.governor)
              .append("\n  most/min/max: ").append(d.cur).append(" / ").append(d.min).append(" / ").append(d.max).append(L.s("  forrás: ", "  source: ")).append(d.source).append(d.moved ? L.s(" (élő)", " (live)") : L.s(" (még nem változott)", " (no change seen yet)")).append(L.s("\n  értékek: ", "\n  values: "));

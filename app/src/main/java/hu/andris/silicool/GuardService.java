@@ -20,7 +20,7 @@ public final class GuardService extends Service {
             NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, c);
             Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, "guard");
             PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-            b.setSmallIcon(R.drawable.ic_stat).setContentTitle(L.s("ChipControl fut", "SiliCool is running"))
+            b.setSmallIcon(R.drawable.ic_stat).setContentTitle(L.s("SiliCool fut", "SiliCool is running"))
              .setContentText(L.s("Hővédelem és játékfigyelés aktív", "Heat guard and game watch active")).setContentIntent(open).setOngoing(true);
             startForeground(1, b.build());
         } catch (Exception e) {

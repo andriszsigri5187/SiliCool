@@ -240,13 +240,12 @@ public final class MainActivity extends Page implements Controller.Listener {
         paint(updateToggle, on);
     }
     private String version() {
-        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "0"; }
+        return UpdateJob.version(this);
     }
 
     private void checkUpdate(final boolean manual) {
         long last = prefs().getLong("updLast", 0), now = System.currentTimeMillis();
-        if (checking || (!manual && (!ctl.hasLang() || !prefs().getBoolean("updAuto", true) || (now >= last && now - last < 24 * 3600000L)))) return;
+        if (checking || (!manual && (!ctl.hasLang() || !prefs().getBoolean("updAuto", true) || (now >= last && now - last < 3600000L)))) return;
         checking = true;
         new Thread("update") { @Override public void run() {
             Updater.Release r = null;
@@ -261,11 +260,33 @@ public final class MainActivity extends Page implements Controller.Listener {
                 if (isFinishing()) return;
                 if (out) { Toast.makeText(MainActivity.this, L.s("A tesztelői kódod már nem érvényes, visszaálltál a stabil szintre", "Your tester code is no longer valid, you are back on the stable level"), Toast.LENGTH_LONG).show(); recreate(); return; }
                 if (done) prefs().edit().putLong("updLast", found == null ? System.currentTimeMillis() : 0).apply(); // amíg van új verzió, minden nyitáskor szól
-                if (found != null && (manual || !found.version.equals(prefs().getString("updSkip", "")))) showUpdate(found);
+                if (found != null && (manual || !found.version.equals(prefs().getString("updSkip", "")))) { showUpdate(found); popup(found, manual); }
                 else if (manual) Toast.makeText(MainActivity.this, done ? L.s("Ez a legújabb verzió: ", "You have the latest version: ") + version()
                     : L.s("Nem értem el a GitHubot. Van internet?", "Could not reach GitHub. Are you online?"), Toast.LENGTH_LONG).show();
             } });
         } }.start();
+    }
+
+    private static String popped = ""; // egy megnyitás alatt egyszer ugrik fel, utána a kártya marad
+    /** Felugró ablak a változásokkal. */
+    void popup(final Updater.Release r, boolean always) {
+        boolean tapped = getIntent().getBooleanExtra("update", false);
+        getIntent().removeExtra("update");
+        UpdateJob.clear(this);
+        prefs().edit().putString("updNoted", r.version).apply(); // amit itt láttál, arról értesítés már nem kell
+        if (wizard != null || !always && !tapped && r.version.equals(popped)) return;
+        popped = r.version;
+        String n = Updater.notes(r.notes, L.en);
+        new AlertDialog.Builder(this).setTitle(L.s("Új frissítés: ", "Update available: ") + r.version)
+            .setMessage(L.s("Nálad most: ", "You have: ") + version() + (n.isEmpty() ? "" : "\n\n" + L.s("Mi változott:", "What changed:") + "\n" + n))
+            .setPositiveButton(L.s("Letöltés", "Download"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { link(r.url); } })
+            .setNegativeButton(L.s("Később", "Later"), null)
+            .setNeutralButton(L.s("Kihagyom", "Skip"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { prefs().edit().putString("updSkip", r.version).apply(); updateBox.removeAllViews(); } }).show();
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (i.getBooleanExtra("update", false)) prefs().edit().putLong("updLast", 0).apply();
     }
 
     private void showUpdate(final Updater.Release r) {
@@ -417,15 +438,19 @@ public final class MainActivity extends Page implements Controller.Listener {
         updateToggle.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             prefs().edit().putBoolean("updAuto", !prefs().getBoolean("updAuto", true)).apply();
             updateLabel();
+            UpdateJob.sync(MainActivity.this);
+            if (prefs().getBoolean("updAuto", true)) askNotifications();
         } });
         updateLabel();
-        root.addView(text(L.s("Naponta legfeljebb egyszer megnézi a GitHubon, van-e új verzió. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub at most once a day. It sends no data from your phone and never installs by itself."), 13, GRAY, false), wide());
+        root.addView(text(L.s("Megnyitáskor és kb. 6 óránként a háttérben megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub when you open the app and about every 6 hours in the background, and notifies you. It sends no data from your phone and never installs by itself."), 13, GRAY, false), wide());
 
         root.addView(label(L.s("Tesztelői program", "Tester program")));
         Tester.build(this, ctl, card(root), level);
-        if (level == Pass.DEV) {
-            root.addView(label(L.s("Fejlesztői fiók", "Developer account")));
+        if (level > Pass.STABLE) {
+            root.addView(label(L.s("Tesztelői fiók", "Tester account")));
             Account.card(this, ctl, card(root));
+        }
+        if (level == Pass.DEV) {
             root.addView(label(L.s("Profilszerkesztő", "Profile editor")));
             new ProfileEditor(this, ctl, card(root));
             root.addView(label(L.s("Fejlesztői eszközök", "Developer tools")));
@@ -743,7 +768,7 @@ public final class MainActivity extends Page implements Controller.Listener {
             .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { ctl.setApps(games, sel); } }).show();
     }
 
-    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); checkUpdate(false); Account.sync(this, ctl, false); }
+    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); checkUpdate(false); UpdateJob.sync(this); Account.sync(this, ctl, false); }
     @Override protected void onPause() { stress.stop(L.s("Leállítva: kiléptél az appból", "Stopped: you left the app")); ctl.detach(); if (!isChangingConfigurations() && ctl.cloud.signedIn() && !ctl.snapshot().equals(ctl.base())) Account.sync(this, ctl, false); super.onPause(); }
 
     @Override public void onUpdate(String msg) {

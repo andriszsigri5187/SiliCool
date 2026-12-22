@@ -7,7 +7,7 @@ import android.view.View;
 import android.widget.*;
 import java.util.concurrent.*;
 
-/** Fejlesztői fiók: belépés, mentés, kijelentkezés, törlés. Minden hálózati művelet egymás után, háttérszálon fut. */
+/** Tesztelői fiók: belépés, mentés, kijelentkezés, törlés. Minden hálózati művelet egymás után, háttérszálon fut. */
 final class Account {
     private static final int GRAY = 0xFFA4A9B4, WHITE = 0xFFFFFFFF, RED = 0xFFFF6B6B;
     static final String PRIVACY = "https://github.com/andriszsigri5187/SiliCool/blob/main/PRIVACY.md";
@@ -39,7 +39,7 @@ final class Account {
         if (c.matches("WEAK_PASSWORD|PASSWORD_DOES_NOT_MEET_REQUIREMENTS|MISSING_PASSWORD")) return L.s("A jelszó túl gyenge", "The password is too weak");
         if (c.equals("TOO_MANY_ATTEMPTS_TRY_LATER")) return L.s("Túl sok próbálkozás, várj pár percet", "Too many attempts, wait a few minutes");
         if (c.equals("USER_DISABLED")) return L.s("Ezt a fiókot letiltották", "This account is disabled");
-        if (c.equals("NO_DEV_CODE")) return L.s("Ehhez a fiókhoz nem tartozik érvényes fejlesztői kód. Előbb írd be a kódodat", "This account has no valid developer code. Enter your code first");
+        if (c.equals("NO_CODE")) return L.s("Ehhez a fiókhoz nem tartozik érvényes tesztelői kód. Előbb írd be a kódodat", "This account has no valid tester code. Enter your code first");
         if (c.equals("TOO_BIG")) return L.s("Túl sok a mentendő adat, törölj pár saját profilt", "Too much data to save, delete some of your profiles");
         if (((Cloud.CloudException) e).signedOut()) return L.s("Lejárt a belépésed, lépj be újra", "Your sign-in expired, sign in again");
         return L.s("A szerver hibát adott: ", "Server error: ") + c;
@@ -54,13 +54,13 @@ final class Account {
         return e;
     }
 
-    /** Új fiókot csak az hozhat létre, aki már beírta a fejlesztői kódot. */
+    /** Új fiókot csak az hozhat létre, aki már beírt egy tesztelői kódot. */
     static void login(final MainActivity a, final Controller ctl) {
-        final boolean canCreate = ctl.pendingDev();
+        final boolean canCreate = ctl.pending();
         LinearLayout l = a.col();
         l.setPadding(a.px(22), a.px(4), a.px(22), a.px(4));
-        l.addView(a.text(canCreate ? L.s("A fejlesztői szinthez fiók kell, így telefonváltáskor a profiljaid és beállításaid is átjönnek.", "The developer level needs an account, so your profiles and settings follow you to a new phone.")
-            : L.s("Lépj be a fejlesztői fiókoddal, és visszajönnek a mentett adataid.", "Sign in with your developer account to get your saved data back."), 14, GRAY, false));
+        l.addView(a.text(canCreate ? L.s("A tesztelői szintekhez fiók kell, így telefonváltáskor a szinted és a beállításaid is átjönnek.", "The tester levels need an account, so your level and settings follow you to a new phone.")
+            : L.s("Lépj be a tesztelői fiókoddal, és visszajönnek a mentett adataid.", "Sign in with your tester account to get your saved data back."), 14, GRAY, false));
         final EditText mail = field(a, l, "Email", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS), pass = field(a, l, L.s("Jelszó (legalább 8 karakter)", "Password (at least 8 characters)"), InputType.TYPE_TEXT_VARIATION_PASSWORD);
         final TextView msg = a.text("", 14, RED, false);
         l.addView(msg);
@@ -77,7 +77,7 @@ final class Account {
         l.addView(priv, a.wide());
         ScrollView sv = new ScrollView(a);
         sv.addView(l);
-        final AlertDialog d = new AlertDialog.Builder(a).setTitle(L.s("Fejlesztői fiók", "Developer account")).setView(sv).setNegativeButton(L.s("Később", "Later"), null).create();
+        final AlertDialog d = new AlertDialog.Builder(a).setTitle(L.s("Tesztelői fiók", "Tester account")).setView(sv).setNegativeButton(L.s("Később", "Later"), null).create();
         d.setCanceledOnTouchOutside(false);
         final Button[] all = {in, up, forgot};
         final Fail bad = new Fail() { @Override public void got(String s) { msg.setTextColor(RED); msg.setText(s); for (Button b : all) b.setEnabled(true); } };
@@ -98,7 +98,7 @@ final class Account {
                 final Cloud k = new Cloud();
                 go(a, ctl, new Work() { @Override public void run() throws Exception { k.sign(m, p, create); cloud[0] = create ? null : k.load(); ctl.signIn(k, cloud[0]); } }, new Runnable() { @Override public void run() {
                     d.dismiss();
-                    Toast.makeText(a, L.s("Belépve, fejlesztői szint", "Signed in, developer level"), Toast.LENGTH_LONG).show();
+                    Toast.makeText(a, L.s("Belépve, a szinted: ", "Signed in, your level: ") + Tester.name(ctl.level()), Toast.LENGTH_LONG).show();
                     settle(a, ctl, cloud[0], true, null);
                 } }, bad);
             }
@@ -151,7 +151,7 @@ final class Account {
         now.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { sync(a, ctl, true); } });
         priv.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.link(PRIVACY); } });
         out.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
-            a.dialog(L.s("Kijelentkezés", "Sign out"), L.s("A fejlesztői rész bezárul, amíg újra be nem lépsz. A mentésed megmarad a fiókodban.", "The developer part closes until you sign in again. Your saved data stays in your account."), L.s("Kijelentkezem", "Sign out"),
+            a.dialog(L.s("Kijelentkezés", "Sign out"), L.s("A tesztelői rész bezárul, amíg újra be nem lépsz. A mentésed megmarad a fiókodban.", "The tester part closes until you sign in again. Your saved data stays in your account."), L.s("Kijelentkezem", "Sign out"),
                 new Runnable() { @Override public void run() { ctl.signOut(); a.recreate(); } });
         } });
         del.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { delete(a, ctl); } });

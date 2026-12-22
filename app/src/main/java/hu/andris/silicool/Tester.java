@@ -14,18 +14,18 @@ final class Tester {
 
     static void build(final MainActivity a, final Controller ctl, LinearLayout k, int level) {
         k.addView(a.text(L.s("Nálad most: ", "Your level: ") + name(level), 17, WHITE, true));
-        k.addView(a.text(L.s("•  Stabil: kipróbált, működő verziók\n•  Béta: előbb megkapod az új verziót, van hőfokgrafikon és gyors hibajelentés\n•  Fejlesztői: ezeken felül fiók és mentés, saját és átírható profilok, kísérleti funkciók, részletes napló, fejlesztői verziók\n\nA helyek száma korlátozott, belépni csak a készítőtől kapott kóddal lehet.",
-            "•  Stable: tested, working versions\n•  Beta: you get new versions earlier, with a temperature chart and quick bug report\n•  Developer: all that plus an account with backup, your own and editable profiles, experimental features, detailed log, developer versions\n\nPlaces are limited, and you can join only with a code from the developer."), 14, GRAY, false));
-        if (level < Pass.DEV) {
-            boolean p = ctl.pendingDev();
-            if (p) k.addView(a.text(L.s("A fejlesztői kódod jó. Már csak be kell lépned.", "Your developer code is fine. You only need to sign in."), 15, 0xFFFBBF24, true), a.wide());
-            Button b = a.button(p ? L.s("Belépés vagy új fiók", "Sign in or create an account") : L.s("Van már fejlesztői fiókom", "I already have a developer account"));
+        k.addView(a.text(L.s("•  Stabil: kipróbált, működő verziók\n•  Béta: előbb megkapod az új verziót, van fiók mentéssel, hőfokgrafikon és gyors hibajelentés\n•  Fejlesztői: ezeken felül saját és átírható profilok, kísérleti funkciók, részletes napló, fejlesztői verziók\n\nA helyek száma korlátozott, belépni csak a készítőtől kapott kóddal lehet.",
+            "•  Stable: tested, working versions\n•  Beta: you get new versions earlier, with an account and backup, temperature chart and quick bug report\n•  Developer: all that plus your own and editable profiles, experimental features, detailed log, developer versions\n\nPlaces are limited, and you can join only with a code from the developer."), 14, GRAY, false));
+        final boolean p = ctl.pending();
+        if (level == Pass.STABLE) {
+            if (p) k.addView(a.text(L.s("A kódod jó (", "Your code is fine (") + name(ctl.code()) + L.s("). Már csak be kell lépned.", "). You only need to sign in."), 15, 0xFFFBBF24, true), a.wide());
+            Button b = a.button(p ? L.s("Belépés vagy új fiók", "Sign in or create an account") : L.s("Van már tesztelői fiókom", "I already have a tester account"));
             a.paint(b, p);
             k.addView(b, a.wide());
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Account.login(a, ctl); } });
         }
         for (int l = Pass.BETA; l <= Pass.DEV; l++) {
-            if (l <= level || l == Pass.DEV && ctl.pendingDev()) continue;
+            if (l <= ctl.code()) continue;
             final int want = l;
             Button b = a.button(L.s("Jelentkezés: ", "Apply: ") + name(l));
             k.addView(b, a.wide());
@@ -37,7 +37,7 @@ final class Tester {
             k.addView(b, a.wide());
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { enter(a, ctl); } });
         }
-        if (level > Pass.STABLE || ctl.pendingDev()) {
+        if (level > Pass.STABLE || ctl.pending()) {
             Button b = a.button(L.s("Kilépés a programból", "Leave the program"));
             k.addView(b, a.wide());
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
@@ -78,7 +78,7 @@ final class Tester {
                     a.runOnUiThread(new Runnable() { @Override public void run() {
                         if (a.isDestroyed()) return;
                         Toast.makeText(a, r > 0 ? L.s("Kész, a szinted: ", "Done, your level: ") + name(r) : r == 0 ? L.s("Ez a kód nem érvényes. Ha most kaptad, próbáld újra pár perc múlva", "This code is not valid. If you just got it, try again in a few minutes") : r == -2 ? L.s("Még nincs élesített kód", "No codes are active yet") : L.s("Nem értem el a kódlistát. Van internet?", "Could not reach the code list. Are you online?"), Toast.LENGTH_LONG).show();
-                        if (r > 0 && ctl.pendingDev()) Account.login(a, ctl); else if (r > 0) a.recreate();
+                        if (r > 0 && ctl.pending()) Account.login(a, ctl); else if (r > 0) a.recreate();
                     } });
                 } }.start();
             } }).show();
@@ -100,6 +100,21 @@ final class Tester {
         log.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             final String s = ctl.trace.text();
             a.dialog(L.s("Részletes napló", "Detailed log"), s.isEmpty() ? L.s("Még üres.", "Empty so far.") : s, L.s("Másolás", "Copy"), new Runnable() { @Override public void run() { copy(a, s); } });
+        } });
+        Button probe = a.button(L.s("Frissítési értesítés próbája", "Test the update notice"));
+        k.addView(probe, a.wide());
+        probe.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            new Thread("probe") { @Override public void run() {
+                Updater.Release r = null;
+                try { r = Updater.check("0", Pass.DEV); } catch (Exception e) { /* nincs net */ }
+                final Updater.Release x = r;
+                a.runOnUiThread(new Runnable() { @Override public void run() {
+                    if (a.isFinishing()) return;
+                    if (x == null) { Toast.makeText(a, L.s("Nem értem el a GitHubot. Van internet?", "Could not reach GitHub. Are you online?"), Toast.LENGTH_LONG).show(); return; }
+                    a.popup(x, true);
+                    if (!UpdateJob.show(a, x)) Toast.makeText(a, L.s("A telefon nem engedi az értesítést. Beállítások → Értesítések → SiliCool", "Notifications are blocked. Settings → Notifications → SiliCool"), Toast.LENGTH_LONG).show();
+                } });
+            } }.start();
         } });
         k.addView(a.text(L.s("Nyers szenzorok, élőben", "Raw sensors, live"), 15, WHITE, true), a.wide());
         TextView raw = a.text("", 12, GRAY, false);

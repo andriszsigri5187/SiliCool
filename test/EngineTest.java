@@ -184,6 +184,7 @@ public class EngineTest {
         js = js.replace('\'', '"'); Updater.Release rel = Updater.newest(js, "1.0.1", 0);
         ok(rel != null && rel.version.equals("1.0.10") && rel.notes.isEmpty(), "legújabb kiadás; vázlat és idegen link kihagyva");
         ok(Updater.newest(js, "1.0.10", 0) == null, "ugyanarra a verzióra nem szól");
+        ok(Updater.worthNotice(rel, "", "") && !Updater.worthNotice(rel, "1.0.10", "") && !Updater.worthNotice(rel, "", "1.0.10") && !Updater.worthNotice(null, "", ""), "értesítés: egyszer szól, a kihagyottról nem");
         String body = "## Magyar\r\n- **Uj** gomb\r\n\r\n## English\r\n- New button";
         ok(Updater.notes(body, false).equals("•  Uj gomb") && Updater.notes(body, true).equals("•  New button") && Updater.notes("Javitas", true).equals("Javitas"), "változások a választott nyelven");
         // --- Tesztelői szintek ---
@@ -278,13 +279,16 @@ public class EngineTest {
         ok(a.load() == null, "fiók: új fióknál még nincs mentés");
         // 1. telefon -> 2. telefon
         Map<String, Object> p1 = new HashMap<String, Object>(); Set<String> g = new HashSet<String>(Arrays.asList("com.roblox.client", "com.mojang.minecraftpe"));
-        p1.put("own", "SCP1|Éjszakai \"csendes\"|policy0:300000-1800000;gpu:265000000-700000000;\n"); p1.put("over_4", "SCP1||policy0:300000-1400000;"); p1.put("games", g); p1.put("mode_com.roblox.client", Engine.REST); p1.put("threshold", 75); p1.put("themeColor", 2); p1.put("themeGray", true); p1.put("lang", "hu"); p1.put("passHash", Pass.hash("DEV-AAAA-BBBB-CCCC"));
+        p1.put("own", "SCP1|Éjszakai \"csendes\"|policy0:300000-1800000;gpu:265000000-700000000;\n"); p1.put("over_4", "SCP1||policy0:300000-1400000;"); p1.put("games", g); p1.put("mode_com.roblox.client", Engine.REST); p1.put("threshold", 75); p1.put("themeColor", 2); p1.put("themeGray", true); p1.put("lang", "hu"); p1.put("passHash", Pass.hash("DEV-AAAA-BBBB-CCCC")); p1.put("passLevel", Pass.BETA);
         p1.put("cloudToken", "TITKOS"); p1.put("profile", 2); p1.put("auto", true); p1.put("access", "root"); p1.put("turboBoot", "x"); p1.put("hzSaved", "y");
         String s1 = Backup.make(p1); ok(!s1.contains("TITKOS") && !s1.contains("access") && !s1.contains("\"auto\"") && !s1.contains("profile\"") && !s1.contains("hzSaved"), "mentés: token, root és bekapcsolt állapot nem kerül bele");
         a.save(s1); b.sign("a@x.hu", "titok1234", false); String s2 = b.load(); ok(s1.equals(s2), "mentés: a másik telefon ugyanazt kapja vissza");
-        Map<String, Object> r = Backup.read(s2); ok(Backup.make(r).equals(s1) && r.get("games").equals(g) && r.get("mode_com.roblox.client").equals(Engine.REST) && r.size() == 9, "mentés: minden beállítás visszajön, ékezettel is");
+        Map<String, Object> r = Backup.read(s2); ok(Backup.make(r).equals(s1) && r.get("games").equals(g) && r.get("mode_com.roblox.client").equals(Engine.REST) && r.size() == 10, "mentés: minden beállítás visszajön, ékezettel is");
         Map<String, Object> bad = Backup.read("{\"v\":1,\"threshold\":200,\"themeColor\":99,\"lang\":\"xx\",\"passHash\":\"zz\",\"games\":[\"a.b\",\"x; reboot\",\"$(id)\"],\"mode_a.b\":77,\"mode_x y\":5,\"own\":\"SCP1|n|a:$(id)-1;\",\"access\":\"root\"}");
         ok(bad.size() == 1 && bad.get("games").equals(Collections.singleton("a.b")), "mentés: hibás vagy idegen értéket nem vesz át " + bad);
+        String hh = Pass.hash("BETA-AAAA-BBBB-CCCC"); Map<String, Object> bm = Backup.read("{\"passHash\":\"" + hh + "\",\"passLevel\":1}"), om = Backup.read("{\"passHash\":\"" + hh + "\"}"), wm = Backup.read("{\"passHash\":\"" + hh + "\",\"passLevel\":7}");
+        ok(bm.get("passLevel").equals(Pass.BETA) && om.get("passLevel").equals(Pass.DEV) && wm.get("passLevel").equals(Pass.BETA), "szint: a bétás mentés béta marad, a régi fejlesztői mentés fejlesztői");
+        ok(Backup.takePass(0, bm) && Backup.takePass(1, bm) && !Backup.takePass(2, bm) && Backup.takePass(1, om) && !Backup.takePass(0, new HashMap<String, Object>()), "szint: felfelé átveszi, lefelé nem");
         // más fiókja, tokenfrissítés, lejárat
         final Cloud m = new Cloud(); m.sign("b@x.hu", "masik1234", true); final String own = m.uid; m.uid = a.uid; ok(code(new T() { public void run() throws Exception { m.load(); } }).equals("HTTP 403") && code(new T() { public void run() throws Exception { m.save("{}"); } }).equals("HTTP 403"), "fiók: más mentéséhez nem fér hozzá"); m.uid = own;
         final Cloud old = new Cloud(); old.uid = a.uid; old.refresh = a.refresh; ok(old.load().equals(s1) && refreshes == 1, "fiók: újraindítás után jelszó nélkül folytatja"); old.load(); ok(refreshes == 1, "fiók: érvényes tokent nem kér újra");
