@@ -11,8 +11,8 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-public final class MainActivity extends Activity implements Controller.Listener {
-    private static final int RED = 0xFFFF3B3B, GRAY = 0xFFA4A9B4, WHITE = 0xFFFFFFFF;
+public final class MainActivity extends Page implements Controller.Listener {
+    private static final int RED = 0xFFFF3B3B, GRAY = 0xFFA4A9B4;
     static String name(int p) {
         String[] hu = {"Eco", "Gyári", "Játék", "Egyéni", "Napi", "Töltő", "Közepes"}, en = {"Eco", "Stock", "Game", "Custom", "Daily", "Charging", "Medium"}; //L
         return (L.en ? en : hu)[p];
@@ -22,7 +22,6 @@ public final class MainActivity extends Activity implements Controller.Listener 
     private static final class Card { boolean dirty; Button apply; TextView freq, use, clock, range, status; Button minBtn, maxBtn; RangeBar bar; ProgressBar load; ClockBar live; }
 
     private Controller ctl;
-    private float dp;
     private LinearLayout cards;
     private TextView state, temps, note;
     private Button retry, applyBtn;
@@ -42,6 +41,11 @@ public final class MainActivity extends Activity implements Controller.Listener 
     private static int openTab; // témaváltáskor ugyanott maradjunk
     private LinearLayout page3, head;
     private View shell;
+    private Drawer drawer;
+    private int level;
+    private Chart heat;
+    private TextView heatText, rawText;
+    private EditText fbText;
     private TextView profileLabel, limitLabel, hzText;
     private final Button[] hzBtn = new Button[3];
     private static final int[] HZ = {0, 60, 120};
@@ -57,28 +61,40 @@ public final class MainActivity extends Activity implements Controller.Listener 
         Theme.load(prefs());
         setTheme(Theme.style());
         super.onCreate(b);
-        dp = getResources().getDisplayMetrics().density;
         getWindow().setStatusBarColor(Theme.bg());
         getWindow().setNavigationBarColor(Theme.bg());
         getSharedPreferences("cc", 0).edit().putInt(BootReceiver.TRY, 0).apply();
+        level = ctl.level();
         ScrollView sv = new ScrollView(this);
         LinearLayout sh = col();
         sh.setFitsSystemWindows(true);
         sh.setBackground(Theme.background());
         sh.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        shell = sh;
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Theme.bg());
+        frame.addView(sh, new FrameLayout.LayoutParams(-1, -1));
+        drawer = new Drawer(this, frame);
+        shell = frame;
         LinearLayout root = col();
         root.setPadding(px(16), px(16), px(16), px(32));
         sv.addView(root);
 
         LinearLayout top = row(root), names0 = col();
         top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageButton menu = new ImageButton(this);
+        menu.setImageResource(R.drawable.nav_menu);
+        menu.setBackground(null);
+        menu.setContentDescription(L.s("Eszközök oldalsáv megnyitása", "Open the tools side panel"));
+        menu.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { drawer.open(); } });
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(px(48), px(48));
+        mp.setMargins(-px(10), 0, px(4), 0);
+        top.addView(menu, mp);
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.mipmap.ic_launcher);
         top.addView(logo, new LinearLayout.LayoutParams(px(58), px(58)));
         names0.setPadding(px(14), 0, 0, 0);
         names0.addView(text("SiliCool", 24, WHITE, true));
-        TextView ver = text(version(), 11, WHITE, true);
+        TextView ver = text(version() + (level > 0 ? "  •  " + Tester.name(level).toUpperCase(L.loc()) : ""), 11, WHITE, true);
         GradientDrawable vg = new GradientDrawable();
         vg.setCornerRadius(px(12));
         vg.setColor((Theme.solid() & 0x00FFFFFF) | 0x8C000000);
@@ -197,6 +213,20 @@ public final class MainActivity extends Activity implements Controller.Listener 
             limits[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (!locked()) ctl.setThreshold(t); } });
         }
         root.addView(text(L.s("Ez az app saját küszöbe, nem a gyári határ. A telefon gyári hővédelme ettől függetlenül mindig működik, az app nem nyúl hozzá.", "This is the app's own limit, not the factory one. The phone's built-in heat protection always works, the app never touches it."), 13, GRAY, false));
+        if (level >= Pass.BETA) {
+            page1.addView(label(L.s("Az utolsó percek (béta)", "Last few minutes (beta)")));
+            LinearLayout hk = card(page1);
+            heat = new Chart(this);
+            heat.stats = new Stress.Stats();
+            hk.addView(heat, wide());
+            hk.addView(heatText = text("", 13, GRAY, false));
+            Button bug = button(L.s("Hiba jelentése", "Report a bug"));
+            root.addView(bug, wide());
+            bug.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                tab(2);
+                mainView.post(new Runnable() { @Override public void run() { fbText.requestFocus(); } });
+            } });
+        }
         buildSettings(page3);
         if (!ctl.hasLang()) { ctl.hold = !ctl.engine.ready; chooseLang(); }
         else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); }
@@ -221,12 +251,15 @@ public final class MainActivity extends Activity implements Controller.Listener 
         new Thread("update") { @Override public void run() {
             Updater.Release r = null;
             boolean ok = false;
-            try { r = Updater.check(version()); ok = true; } catch (Exception ignored) { /* nincs net vagy a GitHub nem válaszolt */ }
+            final boolean out = ctl.revoked();
+            try { r = Updater.check(version(), level); ok = true; } catch (Exception ignored) { /* nincs net vagy a GitHub nem válaszolt */ }
             final Updater.Release found = r;
             final boolean done = ok;
             runOnUiThread(new Runnable() { @Override public void run() {
                 checking = false;
+                if (out) ctl.leave();
                 if (isFinishing()) return;
+                if (out) { Toast.makeText(MainActivity.this, L.s("A tesztelői kódod már nem érvényes, visszaálltál a stabil szintre", "Your tester code is no longer valid, you are back on the stable level"), Toast.LENGTH_LONG).show(); recreate(); return; }
                 if (done) prefs().edit().putLong("updLast", found == null ? System.currentTimeMillis() : 0).apply(); // amíg van új verzió, minden nyitáskor szól
                 if (found != null && (manual || !found.version.equals(prefs().getString("updSkip", "")))) showUpdate(found);
                 else if (manual) Toast.makeText(MainActivity.this, done ? L.s("Ez a legújabb verzió: ", "You have the latest version: ") + version()
@@ -309,7 +342,8 @@ public final class MainActivity extends Activity implements Controller.Listener 
     }
 
     @Override public void onBackPressed() {
-        if (wizard == null) super.onBackPressed();
+        if (wizard == null && drawer.isOpen()) drawer.close();
+        else if (wizard == null) super.onBackPressed();
         else if (!wizard.back()) { if (ctl.seenIntro() && ctl.hasAccess()) closeWizard(); else super.onBackPressed(); }
     }
 
@@ -318,31 +352,15 @@ public final class MainActivity extends Activity implements Controller.Listener 
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     }
 
-    private interface Pick { void pick(int i); }
 
     /** Üvegsáv egymás melletti választókkal, a kiválasztott színes kapszulát kap. */
-    private Button[] segmented(LinearLayout parent, String[] names, int selected, final Pick p) {
-        LinearLayout r = new LinearLayout(this);
-        glass(r, 26);
-        r.setPadding(px(3), px(6), px(3), px(6));
-        parent.addView(r, wide());
-        final Button[] bs = new Button[names.length];
-        for (int i = 0; i < names.length; i++) {
-            final int n = i;
-            r.addView(bs[i] = button(names[i]), weight());
-            paintNav(bs[i], i == selected);
-            bs[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { p.pick(n); } });
-        }
-        return bs;
-    }
-
-    private void link(String url) {
+    void link(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
         catch (ActivityNotFoundException e) { Toast.makeText(this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
     }
 
     private void buildSettings(LinearLayout root) {
-        root.addView(text(L.s("Hűvösen tartja a telefonod chipjét. A gyári hővédelem közben érintetlen marad.", "Keeps your phone's chip cool. The built-in heat protection stays untouched."), 15, 0xFFD5D8DF, false));
+        root.addView(text(L.s("Hűvösen tartja a telefonod chipjét. A chip gyári hővédelme közben érintetlen marad.", "Keeps your phone's chip cool. The chip's built-in heat protection stays untouched."), 15, 0xFFD5D8DF, false));
 
         root.addView(label(L.s("Nyelv", "Language")));
         segmented(root, new String[]{"Magyar", "English"}, L.en ? 1 : 0, new Pick() { @Override public void pick(int i) {
@@ -403,6 +421,17 @@ public final class MainActivity extends Activity implements Controller.Listener 
         updateLabel();
         root.addView(text(L.s("Naponta legfeljebb egyszer megnézi a GitHubon, van-e új verzió. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub at most once a day. It sends no data from your phone and never installs by itself."), 13, GRAY, false), wide());
 
+        root.addView(label(L.s("Tesztelői program", "Tester program")));
+        Tester.build(this, ctl, card(root), level);
+        if (level == Pass.DEV) {
+            root.addView(label(L.s("Fejlesztői fiók", "Developer account")));
+            Account.card(this, ctl, card(root));
+            root.addView(label(L.s("Profilszerkesztő", "Profile editor")));
+            new ProfileEditor(this, ctl, card(root));
+            root.addView(label(L.s("Fejlesztői eszközök", "Developer tools")));
+            rawText = Tester.tools(this, ctl, card(root));
+        }
+
         buildFeedback(root);
 
         root.addView(label(L.s("Névjegy", "About")));
@@ -436,7 +465,7 @@ public final class MainActivity extends Activity implements Controller.Listener 
 
     private String deviceInfo() {
         return "SiliCool " + version() + "\n" + Build.MANUFACTURER + " " + Build.MODEL + "\nAndroid " + Build.VERSION.RELEASE + ", " + Build.VERSION.INCREMENTAL
-            + "\n" + L.s("Chip: ", "Chip: ") + Build.HARDWARE + "\n" + L.s("Mód: ", "Mode: ") + (ctl.shizuku ? "Shizuku" : "Root") + ", " + name(ctl.profile);
+            + "\n" + L.s("Chip: ", "Chip: ") + Build.HARDWARE + "\n" + L.s("Mód: ", "Mode: ") + (ctl.shizuku ? "Shizuku" : "Root") + ", " + name(ctl.profile) + (level > 0 ? ", " + Tester.name(level) : "");
     }
 
     private void buildFeedback(LinearLayout root) {
@@ -447,7 +476,7 @@ public final class MainActivity extends Activity implements Controller.Listener 
             fbBug = i == 0;
             for (int j = 0; j < 2; j++) paintNav(fbKind[j], j == i);
         } });
-        final EditText e = new EditText(this);
+        final EditText e = fbText = new EditText(this);
         e.setId(0x5C001); // rögzített azonosító, hogy színváltáskor se vesszen el a szöveg
         e.setHint(L.s("Mi történt, és mit csináltál előtte?", "What happened, and what were you doing?"));
         e.setHintTextColor(0xFF8A8F9B);
@@ -714,8 +743,8 @@ public final class MainActivity extends Activity implements Controller.Listener 
             .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { ctl.setApps(games, sel); } }).show();
     }
 
-    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); checkUpdate(false); }
-    @Override protected void onPause() { stress.stop(L.s("Leállítva: kiléptél az appból", "Stopped: you left the app")); ctl.detach(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); checkUpdate(false); Account.sync(this, ctl, false); }
+    @Override protected void onPause() { stress.stop(L.s("Leállítva: kiléptél az appból", "Stopped: you left the app")); ctl.detach(); if (!isChangingConfigurations() && ctl.cloud.signedIn() && !ctl.snapshot().equals(ctl.base())) Account.sync(this, ctl, false); super.onPause(); }
 
     @Override public void onUpdate(String msg) {
         if (msg != null && msg.startsWith("CHECK")) {
@@ -772,11 +801,6 @@ public final class MainActivity extends Activity implements Controller.Listener 
         });
     }
 
-    void dialog(String title, String body, String yes, final Runnable r) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(body).setNegativeButton(L.s("Mégse", "Cancel"), null)
-            .setPositiveButton(yes, new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { r.run(); } }).show();
-    }
-
     private void showDiag(final String s) {
         dialog(L.s("Diagnosztika", "Diagnostics"), s, L.s("Másolás", "Copy"), new Runnable() { @Override public void run() {
             ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("SiliCool", s));
@@ -786,6 +810,12 @@ public final class MainActivity extends Activity implements Controller.Listener 
     private void refresh() {
         Engine e = ctl.engine;
         boolean ok = e.ready && ctl.error == null;
+        if (heat != null) {
+            ctl.trace.fill(heat.stats);
+            heat.invalidate();
+            heatText.setText(L.s("Piros: chip hőfoka (°C), fehér: legterheltebb CPU-csoport (%). Csak addig mér sűrűn, amíg nyitva az app.", "Red: chip temperature (°C), white: busiest CPU group (%). It samples often only while the app is open."));
+        }
+        if (rawText != null) rawText.setText(e.sensors.isEmpty() ? L.s("Nincs olvasható szenzor.", "No readable sensors.") : e.sensors.trim());
         state.setText(ctl.connecting ? (ctl.shizuku ? L.s("Kapcsolódás a Shizukuhoz…", "Connecting to Shizuku…") : L.s("Root kérése… nézd a Magisk ablakát", "Requesting root… check the Magisk prompt")) : ok ? (e.canWrite() ? (ctl.shizuku ? L.s("Shizuku (root joggal)", "Shizuku (with root)") : "Root") + "  •  " + name(ctl.profile) : L.s("Shizuku  •  korlátozott mód", "Shizuku  •  limited mode")) : (ctl.shizuku ? L.s("Shizuku: nincs kapcsolat", "Shizuku: not connected") : L.s("Root: nem elérhető", "Root: not available")));
         temps.setText("CPU " + deg(e.cpuTemp) + (Float.isNaN(e.cpuAvg) ? "" : L.s("  (magok átlaga ", "  (core average ") + deg(e.cpuAvg) + ")")
             + "\nGPU " + (!Float.isNaN(e.gpuTemp) ? deg(e.gpuTemp) : Float.isNaN(e.gpuLast) ? L.s("pihen", "idle") : L.s("pihen (utoljára ", "idle (last ") + deg(e.gpuLast) + ")")
@@ -926,64 +956,4 @@ public final class MainActivity extends Activity implements Controller.Listener 
     static String deg(float t) { return Float.isNaN(t) ? L.s("nincs adat", "no data") : String.format(L.loc(), "%.1f °C", t); }
 
     // --- apró felületépítők ---
-    int px(float v) { return Math.round(v * dp); }
-    LinearLayout col() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    LinearLayout row(LinearLayout parent) { LinearLayout l = new LinearLayout(this); parent.addView(l, wide()); return l; }
-    LinearLayout.LayoutParams wide() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = px(8); return p; }
-    LinearLayout.LayoutParams weight() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(px(3), 0, px(3), 0); return p; }
-    /** Menüpont: alapból csak halvány ikon és felirat, kiválasztva áttetsző színes kapszula. */
-    private void paintNav(Button b, boolean on) {
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(26));
-        g.setColor(on ? (Theme.solid() & 0x00FFFFFF) | 0x8C000000 : 0);
-        if (on) g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | 0xB3000000);
-        b.setBackground(g);
-        int c = on ? WHITE : 0xFFB4B8C2;
-        b.setTextColor(c);
-        b.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(on ? Theme.accent() : c));
-        b.setSelected(on);
-    }
-
-    /** Üvegszerű felület: sötétített alap, hogy a színes fényfolt fölött is olvasható maradjon. */
-    private void glass(View v, int radius) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xC8333641, 0xC8262832} : new int[]{0xC82A2A2E, 0xC8161619});
-        g.setCornerRadius(px(radius));
-        g.setStroke(px(1), 0x40FFFFFF);
-        v.setBackground(g);
-    }
-    LinearLayout card(LinearLayout parent) {
-        LinearLayout l = col();
-        l.setPadding(px(16), px(14), px(16), px(14));
-        glass(l, 24);
-        LinearLayout.LayoutParams p = wide();
-        p.topMargin = px(12);
-        parent.addView(l, p);
-        return l;
-    }
-    TextView text(String s, int sp, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, px(2), 0, px(2));
-        return t;
-    }
-    TextView label(String s) { TextView t = text(s, 12, 0xFFC3C7D0, true); t.setAllCaps(true); t.setLetterSpacing(.07f); t.setPadding(px(2), px(22), 0, px(2)); return t; }
-    Button button(String s) {
-        Button b = new Button(this);
-        b.setText(s); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(WHITE); b.setSingleLine(true);
-        b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(px(4), 0, px(4), 0);
-        b.setStateListAnimator(null);
-        paint(b, false);
-        return b;
-    }
-    void paint(Button b, boolean on) {
-        if (Boolean.valueOf(on).equals(b.getTag())) return;
-        b.setTag(on);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(20));
-        g.setColor(on ? (Theme.solid() & 0x00FFFFFF) | 0xD9000000 : 0x1FFFFFFF);
-        g.setStroke(px(1), on ? (Theme.accent() & 0x00FFFFFF) | 0xB3000000 : 0x33FFFFFF);
-        b.setBackground(g);
-    }
 }

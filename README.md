@@ -21,6 +21,12 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 - **Auto mode:** Daily profile, switches for selected games, and drops to low clocks while charging with the screen off.
 - **Honest readings:** every value is read back, and a check mark appears only when a limit is proven.
 - **Update notice** in the app, with the list of changes. It asks GitHub at most once a day, sends no data from the phone and can be turned off.
+- **Side panel** with three built-in apps by the same author, hidden until you open it:
+  - *Torch Level:* flashlight brightness, separate LEDs, timer (root, Hungarian only).
+  - *Töltés Hő:* a Magisk module that **raises** the charging heat limits by up to 4 °C, never above 45 °C (root, Hungarian only). Read the warning below.
+  - *DSU Váltó / Switcher:* loads a GSI system image through Android's own DSU feature and asks before installing.
+  - You can also add shortcuts to other apps.
+- **Tester program:** Beta (early version notices, temperature chart, quick bug report) and Developer (editable and shareable profiles, experimental features, detailed log, raw sensors). Places are limited. Apply through [@silicool_test_bot](https://t.me/silicool_test_bot), and if you are accepted you get a code. `testers.txt` holds only hashes of the codes. The Developer level needs an account (email and password, Google Firebase) that backs up profiles and settings. See [PRIVACY.md](PRIVACY.md).
 - **Quick Settings tile** with a selectable action: Auto mode, next profile, cleanup, 60 Hz or opening the app.
 - **Feedback form** in the app: nothing is sent by itself, you review it and send it on Telegram, as a GitHub issue or elsewhere.
 - **Six accent colors** with a black or gray background.
@@ -29,8 +35,8 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 ## Safety
 
 - Never goes above the factory maximum clocks.
-- Never touches the phone's built-in heat protection.
-- Charging data is read only.
+- SiliCool's own performance controls never touch the chip's built-in heat protection.
+- **The built-in Töltés Hő app is the exception.** Its module lets the phone get warmer while charging than the factory setting allows, which can wear the battery faster. Nothing is changed until you install the module there, and it can be removed there too.
 - "Restore stock" or a reboot clears the clock limits (Auto mode resumes after a reboot if it was on).
 - Use only one performance app or module at a time.
 
@@ -59,7 +65,8 @@ On Xiaomi phones, allow **Autostart** if you want Auto mode to resume after a re
 
 - `./build.sh` builds without Gradle on Ubuntu (required packages are listed in the script).
 - `./test.sh` runs the engine tests on a fake sysfs tree.
-- A Gradle project is included, but it has not been tested in Android Studio yet.
+- `builtin-apps` holds the three built-in apps as bytecode, taken from the author's own APKs. The DSU app includes [XZ for Java](https://tukaani.org/xz/java.html).
+- The Gradle project does not include the built-in apps and has not been tested in Android Studio. Use `./build.sh`.
 
 ## Magyarul
 
@@ -67,7 +74,8 @@ A SiliCool hűvösen tartja a telefonod chipjét: játékonként állítható CP
 
 - **Root:** minden funkció megy.
 - **Shizuku:** root nélkül is használható, de órajelet nem tud állítani.
-- A gyári maximum fölé nem megy, és a gyári hővédelemhez nem nyúl.
+- A gyári maximális órajel fölé nem megy, és a chip gyári hővédelméhez nem nyúl.
+- **Oldalsáv:** beépített Torch Level, Töltés Hő és DSU Váltó. A Töltés Hő modulja a gyárinál melegebb töltést enged (legfeljebb +4 °C, 45 °C-os plafonnal), ez gyorsabban öregítheti az akkut. Amíg nem telepíted, nem változtat semmit.
 - Xiaomi telefonon engedélyezd az **Automatikus indítást**, ha újraindítás után is kell az Automata.
 
 ## Credits

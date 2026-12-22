@@ -28,6 +28,7 @@ final class Controller {
     final Turbo turbo = new Turbo(engine);
     final Charge charge = new Charge(engine);
     final Tweaks tweaks = new Tweaks(engine);
+    final Trace trace = new Trace();
     private final Context app;
     private final SharedPreferences prefs;
     private final ScheduledExecutorService exec = Executors.newSingleThreadScheduledExecutor();
@@ -105,6 +106,9 @@ final class Controller {
         shizuku = "shizuku".equals(prefs.getString("access", ""));
         if (shizuku) engine.sh.use(shell(true));
         engine.threshold = prefs.getInt("threshold", 80);
+        loadCloud();
+        engine.early = prefs.getBoolean("early", false) && level() == Pass.DEV;
+        loadOver();
         Set<String> def = new HashSet<String>();
         def.add("com.mojang.minecraftpe");
         def.add("com.roblox.client");
@@ -182,6 +186,7 @@ final class Controller {
     }
 
     private void notifyUi(final String msg) {
+        trace.add(engine, MainActivity.name(profile), error != null ? "! " + error : msg == null || msg.startsWith("DIAG") || msg.startsWith("CHECK") ? null : msg);
         main.post(new Runnable() { @Override public void run() { if (listener != null) listener.onUpdate(msg); } });
     }
 
@@ -247,6 +252,112 @@ final class Controller {
         prefs.edit().putInt("threshold", t).apply();
         submit(new Job() { @Override public String run() { engine.threshold = t; return null; } });
     }
+
+    volatile Cloud cloud = new Cloud();
+    private int code() { return prefs.getInt("passLevel", Pass.STABLE); }
+    /** Van fejlesztői kód, de még nincs hozzá belépve: addig a fejlesztői rész zárva. */
+    boolean pendingDev() { return code() == Pass.DEV && !cloud.signedIn(); }
+    int level() { return pendingDev() ? Pass.STABLE : code(); }
+
+    private void loadCloud() {
+        Cloud c = new Cloud();
+        c.uid = prefs.getString("cloudUid", ""); c.email = prefs.getString("cloudMail", ""); c.refresh = prefs.getString("cloudToken", "");
+        cloud = c;
+    }
+    /** Háttérszálról. A fejlesztői szintet a beírt vagy a fiókban mentett kód adja, a nyilvános listával ellenőrizve. */
+    void signIn(Cloud c, String saved) throws Exception {
+        String h = code() == Pass.DEV ? prefs.getString("passHash", "") : "";
+        if (h.isEmpty() && saved != null) { Object x = Backup.read(saved).get("passHash"); h = x == null ? "" : (String) x; }
+        if (h.isEmpty() || !Pass.listed(Updater.get(Updater.TESTERS), h)) throw new Cloud.CloudException("NO_DEV_CODE");
+        cloud = c;
+        prefs.edit().putString("passHash", h).putInt("passLevel", Pass.DEV).putString("cloudUid", c.uid).putString("cloudMail", c.email).putString("cloudToken", c.refresh).putLong("updLast", 0).commit();
+        loadOver();
+    }
+    void signOut() {
+        prefs.edit().remove("cloudUid").remove("cloudMail").remove("cloudToken").remove("cloudBase").remove("cloudAt").remove("early").commit();
+        cloud = new Cloud();
+        engine.early = false;
+        loadOver();
+    }
+    String snapshot() { try { return Backup.make(prefs.getAll()); } catch (org.json.JSONException e) { return "{\"v\":1}"; } }
+    String base() { return prefs.getString("cloudBase", ""); }
+    long syncedAt() { return prefs.getLong("cloudAt", 0); }
+    boolean hasOwnData() {
+        if (!own().isEmpty()) return true;
+        for (String k : prefs.getAll().keySet()) if (k.startsWith("over_")) return true;
+        return false;
+    }
+    void synced(String data) {
+        SharedPreferences.Editor e = prefs.edit().putString("cloudBase", data).putLong("cloudAt", System.currentTimeMillis());
+        if (cloud.signedIn()) e.putString("cloudToken", cloud.refresh);
+        e.commit();
+    }
+    /** A mentett beállítások átvétele. Órajelet nem ír és semmit nem kapcsol be. */
+    void restore(String data) {
+        Map<String, Object> m;
+        try { m = Backup.read(data); } catch (org.json.JSONException x) { return; }
+        SharedPreferences.Editor e = prefs.edit();
+        for (String k : prefs.getAll().keySet()) if (Backup.managed(k) && !k.equals("passHash") && !k.equals("lang")) e.remove(k);
+        for (Map.Entry<String, Object> x : m.entrySet()) {
+            Object v = x.getValue();
+            if (x.getKey().equals("passHash")) continue; // a kódot a belépés már ellenőrizte
+            if (v instanceof Integer) e.putInt(x.getKey(), (Integer) v);
+            else if (v instanceof Boolean) e.putBoolean(x.getKey(), (Boolean) v);
+            else if (v instanceof String) e.putString(x.getKey(), (String) v);
+            else { Set<String> s = new HashSet<String>(); for (Object o : (Set<?>) v) s.add((String) o); e.putStringSet(x.getKey(), s); }
+        }
+        e.commit();
+        loadOver();
+        final Set<String> games = new HashSet<String>(prefs.getStringSet("games", new HashSet<String>())), kill = new HashSet<String>(prefs.getStringSet("kill", new HashSet<String>()));
+        final Map<String, Integer> modes = new HashMap<String, Integer>();
+        for (String g : games) if (prefs.contains("mode_" + g)) modes.put(g, prefs.getInt("mode_" + g, Engine.MEDIUM));
+        final int t = prefs.getInt("threshold", 80);
+        submit(new Job() { @Override public String run() { turbo.games = games; turbo.kill = kill; turbo.modes = modes; engine.threshold = t; return null; } });
+        if (m.containsKey("lang") && L.en != m.get("lang").equals("en")) setLang(m.get("lang").equals("en"));
+        synced(data);
+    }
+    /** Hálózatot használ, háttérszálról hívandó. Visszaadja a szintet, vagy STABLE-t, ha a kód nem érvényes. */
+    int enter(String text) throws Exception {
+        String c = Pass.clean(text);
+        if (c.isEmpty()) return Pass.STABLE;
+        String list = Updater.get(Updater.TESTERS), h = Pass.hash(c);
+        if (!Pass.listed(list, h)) return Pass.STABLE;
+        prefs.edit().putString("passHash", h).putInt("passLevel", Pass.level(c)).putLong("updLast", 0).apply();
+        if (Pass.level(c) != Pass.DEV) engine.early = false;
+        loadOver();
+        return Pass.level(c);
+    }
+    /** Igaz, ha a készítő visszavonta a kódot. Net nélkül nem vesz el semmit. */
+    boolean revoked() {
+        if (code() == Pass.STABLE) return false;
+        try { return !Pass.listed(Updater.get(Updater.TESTERS), prefs.getString("passHash", "")); } catch (Exception e) { return false; }
+    }
+    void leave() { signOut(); prefs.edit().remove("passHash").remove("passLevel").remove("early").putLong("updLast", 0).apply(); engine.early = false; loadOver(); }
+
+    /** Az átírt profilok csak fejlesztői szinten élnek; kilépéskor megmaradnak, de nem hatnak. */
+    private void loadOver() {
+        Map<Integer, Map<String, Engine.Limit>> m = new HashMap<Integer, Map<String, Engine.Limit>>();
+        if (level() == Pass.DEV) for (int p = Engine.GAMING; p <= Engine.MEDIUM; p++) {
+            Presets.Preset x = Presets.read(prefs.getString("over_" + p, ""));
+            if (x != null) m.put(p, x.values);
+        }
+        engine.over = m;
+    }
+    /** null visszaadja az eredeti értékeket. Ha épp ez a profil él, rögtön újra beállítja. */
+    void setOver(int p, Map<String, Engine.Limit> v) {
+        if (v == null) prefs.edit().remove("over_" + p).commit(); else prefs.edit().putString("over_" + p, Presets.write("", v)).commit();
+        loadOver();
+        if (profile == p && engine.ready) applyProfile(p, null);
+    }
+    java.util.List<Presets.Preset> own() { return Presets.all(prefs.getString("own", "")); }
+    /** oldName törlése és/vagy új mentése; azonos nevűt felülír. */
+    void saveOwn(String oldName, String name, Map<String, Engine.Limit> v) {
+        StringBuilder s = new StringBuilder();
+        for (Presets.Preset x : own()) if (!x.name.equals(oldName) && !x.name.equals(name)) s.append(Presets.write(x.name, x.values)).append('\n');
+        if (name != null) s.append(Presets.write(name, v)).append('\n');
+        prefs.edit().putString("own", s.toString()).apply();
+    }
+    void setEarly(boolean on) { prefs.edit().putBoolean("early", on).apply(); engine.early = on; }
 
     void setTurbo(final boolean on) {
         prefs.edit().putBoolean("turbo", on).apply();

@@ -6,7 +6,9 @@ import org.json.*;
 
 /** Új kiadás keresése a GitHubon. Csak lekérdez: semmit nem küld a telefonról, és nem telepít magától. */
 final class Updater {
-    static final String API = "https://api.github.com/repos/andriszsigri5187/SiliCool/releases?per_page=10";
+    static final String API = "https://api.github.com/repos/andriszsigri5187/SiliCool/releases?per_page=30";
+    /** A tesztelői kódok lenyomatai. */
+    static final String TESTERS = "https://raw.githubusercontent.com/andriszsigri5187/SiliCool/main/testers.txt";
 
     static final class Release {
         final String version, notes, url;
@@ -14,28 +16,42 @@ final class Updater {
     }
 
     /** A legújabb, a mostaninál újabb kiadás, vagy null. */
-    static Release check(String current) throws IOException, JSONException {
-        HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
+    static Release check(String current, int level) throws IOException, JSONException { return newest(get(API), current, level); }
+
+    static String get(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setConnectTimeout(10000);
             c.setReadTimeout(10000);
-            c.setRequestProperty("Accept", "application/vnd.github+json");
+            c.setRequestProperty("Accept", url.equals(API) ? "application/vnd.github+json" : "text/plain");
             c.setRequestProperty("User-Agent", "SiliCool");
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             InputStream in = c.getInputStream();
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0 && b.size() < 1000000; ) b.write(buf, 0, n);
-            return newest(b.toString("UTF-8"), current);
+            for (int n; (n = in.read(buf)) > 0 && b.size() < 3000000; ) b.write(buf, 0, n);
+            return b.toString("UTF-8");
         } finally { c.disconnect(); }
     }
 
-    static Release newest(String json, String current) throws JSONException {
+    /**
+     * Stabil: kész kiadás (amíg egy sincs, addig a béta). Béta: az előzetes kiadás is. Fejlesztői: a „-dev” végű is.
+     * A régebbi appok a „-dev” címkét nem ismerik fel, így arról nem szólnak.
+     */
+    static Release newest(String json, String current, int level) throws JSONException {
         JSONArray a = new JSONArray(json);
+        boolean stable = false;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            stable |= !o.optBoolean("draft") && !o.optBoolean("prerelease") && o.optString("tag_name", "").matches("[vV]?\\d{1,4}(\\.\\d{1,4}){1,3}");
+        }
         Release best = null;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             String v = o.optString("tag_name", "").replaceFirst("^[vV]", ""), url = o.optString("html_url", "");
+            boolean dev = v.endsWith("-dev");
+            if (dev) v = v.substring(0, v.length() - 4);
+            if (dev ? level < Pass.DEV : level < Pass.BETA && stable && o.optBoolean("prerelease")) continue;
             if (o.optBoolean("draft") || !v.matches("\\d{1,4}(\\.\\d{1,4}){1,3}") || !url.matches("https://github\\.com/[A-Za-z0-9-]+/SiliCool/releases/.*")) continue;
             if (compare(v, best == null ? current : best.version) > 0) best = new Release(v, o.isNull("body") ? "" : o.optString("body", ""), url);
         }

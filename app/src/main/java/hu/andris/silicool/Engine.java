@@ -273,7 +273,14 @@ final class Engine {
         return type.contains("cpu") && !type.matches(".*(pcb|board|skin|ntc|virtual|shell|batt|charg).*");
     }
 
+    /** Fejlesztői szinten átírt profilok. Az Eco nem írható át, mert abból dolgozik a hővédelem. */
+    volatile Map<Integer, Map<String, Limit>> over = new HashMap<Integer, Map<String, Limit>>();
+
     Map<String, Limit> profile(int p) {
+        Map<String, Limit> o = p == ECO || p == BALANCED ? null : over.get(p), base = builtIn(p);
+        return o == null ? base : Presets.fit(domains, base, o);
+    }
+    private Map<String, Limit> builtIn(int p) {
         Map<String, Limit> m = new LinkedHashMap<String, Limit>();
         Domain first = null, last = null;
         for (Domain d : domains) if (!d.gpu) { if (first == null) first = d; last = d; }
@@ -384,11 +391,23 @@ final class Engine {
     }
 
     /** Egy mérési kör: olvasás, hővédelem, szükség esetén újraírás. */
+    /** Kísérleti: gyors melegedésnél már a küszöb előtt visszavesz. Csak hűteni tud, a küszöböt nem emeli. */
+    volatile boolean early;
+    private float lastT = Float.NaN;
+    private long lastNs;
+    /** Ennyit melegedne a chip a következő 5 másodpercben, ha így folytatódna. */
+    private float rise(float t) {
+        long now = System.nanoTime();
+        float dt = (now - lastNs) / 1e9f, r = Float.isNaN(lastT) || dt < .5f || dt > 15 ? 0 : Math.max(0, (t - lastT) / dt * 5);
+        lastT = t; lastNs = now;
+        return r;
+    }
+
     void tick() throws RootShell.ShellException {
         read();
         if (desired == null) return;
-        float t = hottest();
-        if (!throttled && !Float.isNaN(t) && t >= threshold) { throttled = true; retarget(); return; }
+        float t = hottest(), up = Float.isNaN(t) ? 0 : rise(t);
+        if (!throttled && !Float.isNaN(t) && (t >= threshold || early && t > threshold - HYST && t + up >= threshold)) { throttled = true; retarget(); return; }
         if (throttled && !Float.isNaN(t) && t <= threshold - HYST) { throttled = false; retarget(); return; }
         boolean wrote = false;
         for (Domain d : domains) {

@@ -148,17 +148,55 @@ public class EngineTest {
         ok(sd.apply(sd.profile(Engine.DAILY)) == null && g(C + "0/scaling_max_freq").equals("1800000") && g(C + "6/scaling_max_freq").equals("2300000") && g(AD + "max_freq").equals("900000000"), "gyengébb chipnél a Napi alig fog vissza");
         ok(sd.apply(sd.profile(Engine.REST)) == null && g(C + "6/scaling_max_freq").equals("1300000"), "gyengébb chipnél a Hűvös is használható");
         R = old;
+        // --- Saját és átírt profilok ---
+        {
+            Map<String, Engine.Limit> day = e.profile(Engine.DAILY), mine = new LinkedHashMap<String, Engine.Limit>(), eco = e.profile(Engine.ECO);
+            Engine.Domain d0 = e.domains.get(0);
+            for (Engine.Domain d : e.domains) mine.put(d.id, new Engine.Limit(-5, Long.MAX_VALUE / 4));
+            boolean in = true; for (Engine.Domain d : e.domains) { Engine.Limit x = Presets.fit(d, mine.get(d.id)); in &= x.min == d.lo() && x.max == d.hi(); x = Presets.fit(d, new Engine.Limit(d.hi(), 1)); in &= d.indexOf(x.max) == d.maxFloorIndex() && x.min <= x.max; }
+            ok(in, "profil: gyári maximum fölé és a legkisebb maximum alá semmi nem megy");
+            String share = "Szia!\n" + Presets.write("Teszt|x\n", day) + "\nüdv"; Presets.Preset back = Presets.read(share);
+            boolean same = back != null && back.name.equals("Teszt x") && back.values.size() == day.size(); if (same) for (String id : day.keySet()) same &= back.values.get(id).min == day.get(id).min && back.values.get(id).max == day.get(id).max;
+            ok(same, "profil: megosztás és beillesztés veszteségmentes " + share.split("\n")[1]);
+            ok(Presets.read("SCP1|x|policy0:$(reboot)-1;") == null && Presets.read("") == null && Presets.all(share + "\n" + share).size() == 2, "profil: idegen szöveget nem fogad el");
+            Map<String, Engine.Limit> ov = new HashMap<String, Engine.Limit>(); ov.put(d0.id, new Engine.Limit(d0.freqs[1], d0.freqs[d0.maxFloorIndex()])); ov.put("policy99", new Engine.Limit(1, 2));
+            e.over.put(Engine.DAILY, ov); e.over.put(Engine.ECO, ov); e.over.put(Engine.BALANCED, ov); Map<String, Engine.Limit> now = e.profile(Engine.DAILY);
+            ok(now.size() == day.size() && now.get(d0.id).min == d0.freqs[1] && now.get(e.domains.get(1).id).max == day.get(e.domains.get(1).id).max && !now.containsKey("policy99") && (e.validate(now) == null || e.validate(now).matches(".*(°C|hőmérséklet).*")), "profil: átírt Napi él, a hiányzó egység marad az eredetin, forrón nem emel minimumot (" + e.validate(now) + ")");
+            ok(e.profile(Engine.ECO).get(d0.id).max == eco.get(d0.id).max && e.profile(Engine.BALANCED).get(d0.id).max == d0.hi(), "profil: Eco (hővédelem) és Gyári nem írható át");
+            e.over.clear();
+        }
+        account();
+        // --- Előrelátó hővédelem ---
+        for (int pass = 0; pass < 2; pass++) {
+            Path keepR = R; R = Files.createTempDirectory("er"); w("proc/sys/kernel/random/boot_id", "q"); cpu(0, "0", "2200000 1800000 1400000 1000000 600000 300000"); w(T + "0/type", "cpu_big"); w(T + "0/temp", "60000"); stat(1, 1);
+            Engine qe = new Engine(new RootShell(a.length > 0 ? a[0] : "/bin/sh", false), R.toString()); qe.discover(); qe.apply(qe.profile(Engine.DAILY)); qe.early = pass == 1; qe.tick();
+            Thread.sleep(700); w(T + "0/temp", "76000"); qe.tick();
+            ok(qe.throttled == (pass == 1), pass == 1 ? "előrelátó hővédelem: gyors melegedésnél a küszöb előtt visszavesz" : "kikapcsolva a küszöb alatt nem avatkozik be");
+            w(T + "0/temp", "70000"); qe.tick(); ok(!qe.throttled, "lehűlés után elenged"); R = keepR;
+        }
         // --- Frissítés ---
         ok(Updater.compare("1.0.3.1", "1.0.3.BETA") > 0 && Updater.compare("1.0.3.1", "1.0.3.1.BETA") == 0 && Updater.compare("1.0.4", "1.0.3.1.BETA") > 0, "négytagú verzió");
         ok(Updater.compare("1.0.3", "1.0.3.BETA") == 0 && Updater.compare("1.0.4", "1.0.3.BETA") > 0 && Updater.compare("1.0.2", "1.0.3.BETA") < 0, "BETA végződés nem zavarja a frissítéskeresést");
+        ok(Updater.compare("1.0.4.1", "1.0.4.1.PRE.BETA") == 0 && Updater.compare("1.0.4.2", "1.0.4.1.PRE.BETA") > 0 && Updater.compare("1.0.4.1", "1.0.3.3.BETA") > 0, "PRE.BETA végződés sem zavarja a frissítéskeresést");
         ok(Updater.compare("1.0.10", "1.0.9") > 0 && Updater.compare("1.1", "1.1.0") == 0 && Updater.compare("1.0.1", "2.0") < 0, "verziók összehasonlítása");
         String base = "https://github.com/andriszsigri5187/SiliCool/releases/tag/";
         String js = "[{'tag_name':'v1.0.2','html_url':'" + base + "v1.0.2','prerelease':true,'draft':false,'body':'## Magyar\\r\\n- **Uj** gomb\\r\\n\\r\\n## English\\r\\n- New button'},{'tag_name':'v1.0.10','html_url':'" + base + "v1.0.10','body':null},{'tag_name':'v9.0','draft':true,'html_url':'" + base + "x'},{'tag_name':'v8.0','html_url':'https://gonosz.example/SiliCool/releases/x'}]";
-        js = js.replace('\'', '"'); Updater.Release rel = Updater.newest(js, "1.0.1");
+        js = js.replace('\'', '"'); Updater.Release rel = Updater.newest(js, "1.0.1", 0);
         ok(rel != null && rel.version.equals("1.0.10") && rel.notes.isEmpty(), "legújabb kiadás; vázlat és idegen link kihagyva");
-        ok(Updater.newest(js, "1.0.10") == null, "ugyanarra a verzióra nem szól");
+        ok(Updater.newest(js, "1.0.10", 0) == null, "ugyanarra a verzióra nem szól");
         String body = "## Magyar\r\n- **Uj** gomb\r\n\r\n## English\r\n- New button";
         ok(Updater.notes(body, false).equals("•  Uj gomb") && Updater.notes(body, true).equals("•  New button") && Updater.notes("Javitas", true).equals("Javitas"), "változások a választott nyelven");
+        // --- Tesztelői szintek ---
+        String bt = "{'tag_name':'v2.0.1','prerelease':true,'html_url':'" + base + "a'}", dv = "{'tag_name':'v2.0.2-dev','prerelease':true,'html_url':'" + base + "b'}", st = "{'tag_name':'v1.9','prerelease':false,'html_url':'" + base + "c'}";
+        String all3 = ("[" + dv + "," + bt + "," + st + "]").replace('\'', '"'), noStable = ("[" + dv + "," + bt + "]").replace('\'', '"');
+        ok(Updater.newest(all3, "1.0", 0).version.equals("1.9") && Updater.newest(all3, "1.0", 1).version.equals("2.0.1") && Updater.newest(all3, "1.0", 2).version.equals("2.0.2"), "frissítés szintenként");
+        ok(Updater.newest(noStable, "1.0", 0).version.equals("2.0.1"), "amíg nincs stabil, mindenki a bétát kapja, a fejlesztőit nem");
+        String code = Pass.create(Pass.DEV), h1 = Pass.hash(code), lst = "# x\n" + Pass.hash(Pass.create(Pass.BETA)) + "\r\n" + h1 + "\n";
+        ok(code.matches("DEV(-[A-HJ-NP-Z2-9]{4}){3}") && !code.equals(Pass.create(Pass.DEV)) && Pass.clean("szia, a kódod: " + code.toLowerCase().replace('-', ' ') + " !").equals(code) && Pass.level(code) == Pass.DEV, "véletlen kód, kisbetűvel és szóközzel is jó: " + code);
+        ok(Pass.listed(lst, h1) && !Pass.listed(lst, Pass.hash(code.replace("DEV-", "BETA-"))) && !Pass.listed(lst, "") && !Pass.listed(lst, "# x") && Pass.clean("DEV-0000-1111-IIII").isEmpty(), "csak a listán lévő kód jó, másik szinthez nem");
+        Trace tr = new Trace(); for (int i = 0; i < 500; i++) tr.add(e, "Napi", i == 499 ? "vége" : null);
+        ok(tr.text().split("\n").length == 400 && tr.text().trim().endsWith("vége"), "napló: 400 sor, a legújabb a végén: " + tr.text().substring(0, 90));
+        // --- Visszajelzés ---
         // --- Visszajelzés ---
         String fu = Feedback.url(true, "Akad & fagy?\n#2", "SiliCool 1.0.2"); ok(fu.startsWith(Feedback.ISSUES + "?title=%5BHiba%5D+Akad+%26+fagy%3F+%232&body=Akad+%26+fagy%3F%0A%232%0A%0A---%0ASiliCool+1.0.2"), "visszajelzés helyesen kódolva");
         ok(Feedback.telegram(true, "a b+c", "").equals("https://t.me/andriszsigri5187?text=SiliCool%20%5BHiba%5D%20a%20b%2Bc%0A%0Aa%20b%2Bc"), "Telegram-link helyesen kódolva");
@@ -191,5 +229,72 @@ public class EngineTest {
         le.reset(); le.sh.use(new RootShell(shBin, true)); le.discover(); ok(le.canWrite() && le.apply(le.profile(Engine.BALANCED)) == null, "váltás vissza rootra");
         try { new RootShell("/bin/false", true).open(); ok(false, "megtagadás"); } catch (RootShell.ShellException x) { ok(true, "megtagadás: " + x.getMessage()); }
         System.out.println(n + " teszt"); java.lang.System.exit(System.exitCode);
+    }
+    static final Map<String, String[]> USERS = new HashMap<String, String[]>(); // email -> jelszó, uid
+    static final Map<String, String> DOCS = new HashMap<String, String>();
+    static boolean expired; static int refreshes;
+    static void send(com.sun.net.httpserver.HttpExchange x, int code, String s) throws IOException { byte[] b = s.getBytes("UTF-8"); x.sendResponseHeaders(code, b.length); x.getResponseBody().write(b); x.close(); }
+    static String err(String m) { return "{\"error\":{\"code\":400,\"message\":\"" + m + "\"}}"; }
+    /** Kis Firebase-utánzat: fiókok, tokenfrissítés, és a közzétett Firestore-szabályok. */
+    static com.sun.net.httpserver.HttpServer fake() throws Exception {
+        com.sun.net.httpserver.HttpServer h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        h.createContext("/", new com.sun.net.httpserver.HttpHandler() { @Override public void handle(com.sun.net.httpserver.HttpExchange x) throws IOException {
+            try {
+                String path = x.getRequestURI().getPath(), body = new String(x.getRequestBody().readAllBytes(), "UTF-8"), au = String.valueOf(x.getRequestHeaders().getFirst("Authorization"));
+                if (path.contains("accounts:") || path.endsWith("/token")) if (!String.valueOf(x.getRequestURI().getQuery()).equals("key=" + Cloud.KEY)) { send(x, 400, err("API key not valid.")); return; }
+                if (path.endsWith("/token")) {
+                    if (expired) { send(x, 400, err("TOKEN_EXPIRED")); return; }
+                    refreshes++; String u = body.replaceAll(".*refresh_token=R-", ""); send(x, 200, "{\"user_id\":\"" + u + "\",\"id_token\":\"T-" + u + "\",\"refresh_token\":\"R-" + u + "\",\"expires_in\":\"3600\"}"); return;
+                }
+                if (path.contains("accounts:")) {
+                    org.json.JSONObject o = new org.json.JSONObject(body); String m = o.optString("email"), pw = o.optString("password"), w = path.substring(path.indexOf(':') + 1);
+                    if (w.equals("sendOobCode")) { send(x, 200, "{}"); return; }
+                    if (w.equals("delete")) { String u = o.getString("idToken").substring(2); for (Iterator<String[]> i = USERS.values().iterator(); i.hasNext(); ) if (i.next()[1].equals(u)) i.remove(); send(x, 200, "{}"); return; }
+                    if (w.equals("signUp")) { if (USERS.containsKey(m)) { send(x, 400, err("EMAIL_EXISTS")); return; } if (pw.length() < 6) { send(x, 400, err("WEAK_PASSWORD : Password should be at least 6 characters")); return; } USERS.put(m, new String[]{pw, "u" + USERS.size() + "x"}); }
+                    String[] u = USERS.get(m); if (u == null || !u[0].equals(pw)) { send(x, 400, err("INVALID_LOGIN_CREDENTIALS")); return; }
+                    send(x, 200, "{\"localId\":\"" + u[1] + "\",\"email\":\"" + m + "\",\"idToken\":\"T-" + u[1] + "\",\"refreshToken\":\"R-" + u[1] + "\",\"expiresIn\":\"3600\"}"); return;
+                }
+                String me = au.replace("Bearer T-", ""), pre = "projects/silicool-cd2e9/databases/(default)/documents";
+                if (path.endsWith(pre + ":commit")) {
+                    org.json.JSONObject wr = new org.json.JSONObject(body).getJSONArray("writes").getJSONObject(0); boolean del = wr.has("delete");
+                    String name = del ? wr.getString("delete") : wr.getJSONObject("update").getString("name");
+                    if (!name.equals(pre + "/users/" + me)) { send(x, 403, "{\"error\":{\"message\":\"Missing or insufficient permissions.\"}}"); return; }
+                    if (del) DOCS.remove(me); else { org.json.JSONObject f = wr.getJSONObject("update").getJSONObject("fields"); if (f.length() != 2 || !f.has("updated") || f.getJSONObject("data").getString("stringValue").length() >= 50000) { send(x, 403, "{}"); return; } DOCS.put(me, f.toString()); }
+                    send(x, 200, "{}"); return;
+                }
+                if (!path.endsWith(pre + "/users/" + me)) { send(x, 403, "{}"); return; }
+                if (DOCS.get(me) == null) send(x, 404, "{\"error\":{\"message\":\"Document \\\"x\\\" not found.\"}}"); else send(x, 200, "{\"fields\":" + DOCS.get(me) + "}");
+            } catch (Exception e) { send(x, 500, String.valueOf(e)); }
+        } });
+        h.start(); return h;
+    }
+    interface T { void run() throws Exception; }
+    static String code(T t) throws Exception { try { t.run(); return "ok"; } catch (Cloud.CloudException e) { return e.code; } }
+    static void account() throws Exception {
+        com.sun.net.httpserver.HttpServer h = fake(); String u = "http://127.0.0.1:" + h.getAddress().getPort() + "/v1/"; Cloud.AUTH = Cloud.TOKEN = Cloud.STORE = u;
+        final Cloud a = new Cloud(), b = new Cloud(), c = new Cloud();
+        ok(!a.signedIn() && code(new T() { public void run() throws Exception { a.sign("a@x.hu", "titok1234", true); } }).equals("ok") && a.signedIn(), "fiók: létrehozás");
+        ok(code(new T() { public void run() throws Exception { c.sign("a@x.hu", "titok1234", true); } }).equals("EMAIL_EXISTS") && code(new T() { public void run() throws Exception { c.sign("a@x.hu", "rossz", false); } }).equals("INVALID_LOGIN_CREDENTIALS") && code(new T() { public void run() throws Exception { c.sign("z@x.hu", "abc", true); } }).equals("WEAK_PASSWORD") && !c.signedIn(), "fiók: hibakódok, hiba után nincs belépve");
+        ok(a.load() == null, "fiók: új fióknál még nincs mentés");
+        // 1. telefon -> 2. telefon
+        Map<String, Object> p1 = new HashMap<String, Object>(); Set<String> g = new HashSet<String>(Arrays.asList("com.roblox.client", "com.mojang.minecraftpe"));
+        p1.put("own", "SCP1|Éjszakai \"csendes\"|policy0:300000-1800000;gpu:265000000-700000000;\n"); p1.put("over_4", "SCP1||policy0:300000-1400000;"); p1.put("games", g); p1.put("mode_com.roblox.client", Engine.REST); p1.put("threshold", 75); p1.put("themeColor", 2); p1.put("themeGray", true); p1.put("lang", "hu"); p1.put("passHash", Pass.hash("DEV-AAAA-BBBB-CCCC"));
+        p1.put("cloudToken", "TITKOS"); p1.put("profile", 2); p1.put("auto", true); p1.put("access", "root"); p1.put("turboBoot", "x"); p1.put("hzSaved", "y");
+        String s1 = Backup.make(p1); ok(!s1.contains("TITKOS") && !s1.contains("access") && !s1.contains("\"auto\"") && !s1.contains("profile\"") && !s1.contains("hzSaved"), "mentés: token, root és bekapcsolt állapot nem kerül bele");
+        a.save(s1); b.sign("a@x.hu", "titok1234", false); String s2 = b.load(); ok(s1.equals(s2), "mentés: a másik telefon ugyanazt kapja vissza");
+        Map<String, Object> r = Backup.read(s2); ok(Backup.make(r).equals(s1) && r.get("games").equals(g) && r.get("mode_com.roblox.client").equals(Engine.REST) && r.size() == 9, "mentés: minden beállítás visszajön, ékezettel is");
+        Map<String, Object> bad = Backup.read("{\"v\":1,\"threshold\":200,\"themeColor\":99,\"lang\":\"xx\",\"passHash\":\"zz\",\"games\":[\"a.b\",\"x; reboot\",\"$(id)\"],\"mode_a.b\":77,\"mode_x y\":5,\"own\":\"SCP1|n|a:$(id)-1;\",\"access\":\"root\"}");
+        ok(bad.size() == 1 && bad.get("games").equals(Collections.singleton("a.b")), "mentés: hibás vagy idegen értéket nem vesz át " + bad);
+        // más fiókja, tokenfrissítés, lejárat
+        final Cloud m = new Cloud(); m.sign("b@x.hu", "masik1234", true); final String own = m.uid; m.uid = a.uid; ok(code(new T() { public void run() throws Exception { m.load(); } }).equals("HTTP 403") && code(new T() { public void run() throws Exception { m.save("{}"); } }).equals("HTTP 403"), "fiók: más mentéséhez nem fér hozzá"); m.uid = own;
+        final Cloud old = new Cloud(); old.uid = a.uid; old.refresh = a.refresh; ok(old.load().equals(s1) && refreshes == 1, "fiók: újraindítás után jelszó nélkül folytatja"); old.load(); ok(refreshes == 1, "fiók: érvényes tokent nem kér újra");
+        expired = true; final Cloud ex = new Cloud(); ex.uid = a.uid; ex.refresh = a.refresh; boolean so = false; try { ex.load(); } catch (Cloud.CloudException e) { so = e.signedOut(); } ok(so, "fiók: lejárt belépésnél kijelentkeztet"); expired = false;
+        ok(code(new T() { public void run() throws Exception { a.save(new String(new char[Cloud.LIMIT + 1])); } }).equals("TOO_BIG"), "mentés: túl nagy adatot nem küld");
+        // egyeztetés
+        ok(Backup.decide("A", null, "") == Backup.UPLOAD && Backup.decide("A", "A", "x") == Backup.SAME && Backup.decide("A", "B", "A") == Backup.DOWNLOAD && Backup.decide("B", "A", "A") == Backup.UPLOAD && Backup.decide("B", "C", "A") == Backup.ASK && Backup.decide("B", "C", "") == Backup.ASK, "egyeztetés: csak valódi ütközésnél kérdez");
+        // törlés
+        ok(code(new T() { public void run() throws Exception { a.delete("rossz"); } }).equals("INVALID_LOGIN_CREDENTIALS") && DOCS.size() == 1, "törlés: rossz jelszóval nem töröl");
+        a.delete("titok1234"); ok(DOCS.isEmpty() && !USERS.containsKey("a@x.hu") && !a.signedIn(), "törlés: a mentés és a fiók is eltűnik"); Cloud.reset("a@x.hu");
+        h.stop(0); boolean io = false; try { m.load(); } catch (Cloud.CloudException e) { } catch (IOException e) { io = true; } ok(io && m.signedIn(), "net nélkül belépve marad");
     }
 }
