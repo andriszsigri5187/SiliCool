@@ -1,0 +1,70 @@
+package hu.andris.silicool;
+
+import java.io.*;
+import java.net.*;
+import org.json.*;
+
+/** Új kiadás keresése a GitHubon. Csak lekérdez: semmit nem küld a telefonról, és nem telepít magától. */
+final class Updater {
+    static final String API = "https://api.github.com/repos/andriszsigri5187/SiliCool/releases?per_page=10";
+
+    static final class Release {
+        final String version, notes, url;
+        Release(String version, String notes, String url) { this.version = version; this.notes = notes; this.url = url; }
+    }
+
+    /** A legújabb, a mostaninál újabb kiadás, vagy null. */
+    static Release check(String current) throws IOException, JSONException {
+        HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
+        try {
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(10000);
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            c.setRequestProperty("User-Agent", "SiliCool");
+            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0 && b.size() < 1000000; ) b.write(buf, 0, n);
+            return newest(b.toString("UTF-8"), current);
+        } finally { c.disconnect(); }
+    }
+
+    static Release newest(String json, String current) throws JSONException {
+        JSONArray a = new JSONArray(json);
+        Release best = null;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            String v = o.optString("tag_name", "").replaceFirst("^[vV]", ""), url = o.optString("html_url", "");
+            if (o.optBoolean("draft") || !v.matches("\\d{1,4}(\\.\\d{1,4}){1,3}") || !url.matches("https://github\\.com/[A-Za-z0-9-]+/SiliCool/releases/.*")) continue;
+            if (compare(v, best == null ? current : best.version) > 0) best = new Release(v, o.isNull("body") ? "" : o.optString("body", ""), url);
+        }
+        return best;
+    }
+
+    static int compare(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            long p = i < x.length ? Math.max(0, Engine.num(x[i])) : 0, q = i < y.length ? Math.max(0, Engine.num(y[i])) : 0;
+            if (p != q) return p < q ? -1 : 1;
+        }
+        return 0;
+    }
+
+    /** A „## Magyar” / „## English” részből a választott nyelv; ha nincs ilyen, az egész szöveg. */
+    static String notes(String body, boolean en) {
+        String want = en ? "english" : "magyar", all = "", mine = "";
+        boolean in = false;
+        for (String l : body.replace("\r", "").split("\n")) {
+            if (l.startsWith("#")) {
+                String h = l.replaceFirst("^#+\\s*", "").trim().toLowerCase(java.util.Locale.ROOT);
+                if (h.equals("magyar") || h.equals("english")) { in = h.equals(want); continue; }
+            }
+            String t = l.replaceFirst("^#+\\s*", "").replaceFirst("^\\s*[-*]\\s+", "•  ").replace("**", "").replace("`", "");
+            all += t + "\n";
+            if (in) mine += t + "\n";
+        }
+        String r = (mine.trim().isEmpty() ? all : mine).trim();
+        return r.length() > 1500 ? r.substring(0, 1500) + "…" : r;
+    }
+}

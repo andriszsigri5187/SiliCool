@@ -34,7 +34,9 @@ public final class MainActivity extends Activity implements Controller.Listener 
     private TextView turboText, chargeState, chargeText;
     private Button autoMode;
     private TextView autoText;
-    private LinearLayout page1;
+    private LinearLayout page1, updateBox;
+    private Button updateToggle;
+    private boolean checking;
     private StressPage stress;
     private Button tab1, tab2;
     private TextView profileLabel, limitLabel, hzText;
@@ -61,6 +63,7 @@ public final class MainActivity extends Activity implements Controller.Listener 
         tabs.addView(tab2 = button(L.s("Terhelésteszt", "Stress test")), weight());
         tab1.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(false); } });
         tab2.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(true); } });
+        root.addView(updateBox = col());
         LinearLayout head = card(root);
         head.addView(state = text("", 15, WHITE, true));
         head.addView(temps = text("", 15, GRAY, false));
@@ -126,6 +129,16 @@ public final class MainActivity extends Activity implements Controller.Listener 
         Button intro = button(L.s("Bemutató és ellenőrzés", "Tutorial and check"));
         root.addView(intro, wide());
         intro.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openWizard(); } });
+        Button upd = button(L.s("Frissítés keresése most", "Check for updates now"));
+        root.addView(upd, wide());
+        upd.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { checkUpdate(true); } });
+        root.addView(updateToggle = button(""), wide());
+        updateToggle.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            prefs().edit().putBoolean("updAuto", !prefs().getBoolean("updAuto", true)).apply();
+            updateLabel();
+        } });
+        updateLabel();
+        root.addView(text(L.s("Naponta legfeljebb egyszer megnézi a GitHubon, van-e új verzió. Adatot nem küld a telefonodról, és nem telepít magától.", "Looks for a new version on GitHub at most once a day. It sends no data from your phone and never installs by itself."), 13, GRAY, false));
         Button lang = button(L.en ? "Language: English  •  change" : "Nyelv: magyar  •  váltás"); //L
         root.addView(lang, wide());
         lang.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stress.stop(""); chooseLang(); } });
@@ -133,6 +146,61 @@ public final class MainActivity extends Activity implements Controller.Listener 
         if (!ctl.hasLang()) { ctl.hold = !ctl.engine.ready; chooseLang(); }
         else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(sv); askNotifications(); }
         else { ctl.hold = !ctl.engine.ready; openWizard(); }
+    }
+
+    private SharedPreferences prefs() { return getSharedPreferences("cc", 0); }
+    private void updateLabel() {
+        boolean on = prefs().getBoolean("updAuto", true);
+        updateToggle.setText(on ? L.s("Automatikus frissítéskeresés: BE", "Automatic update check: ON") : L.s("Automatikus frissítéskeresés: KI", "Automatic update check: OFF"));
+        paint(updateToggle, on);
+    }
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "0"; }
+    }
+
+    private void checkUpdate(final boolean manual) {
+        long last = prefs().getLong("updLast", 0), now = System.currentTimeMillis();
+        if (checking || (!manual && (!ctl.hasLang() || !prefs().getBoolean("updAuto", true) || (now >= last && now - last < 24 * 3600000L)))) return;
+        checking = true;
+        new Thread("update") { @Override public void run() {
+            Updater.Release r = null;
+            boolean ok = false;
+            try { r = Updater.check(version()); ok = true; } catch (Exception ignored) { /* nincs net vagy a GitHub nem válaszolt */ }
+            final Updater.Release found = r;
+            final boolean done = ok;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                checking = false;
+                if (isFinishing()) return;
+                if (done) prefs().edit().putLong("updLast", found == null ? System.currentTimeMillis() : 0).apply(); // amíg van új verzió, minden nyitáskor szól
+                if (found != null && (manual || !found.version.equals(prefs().getString("updSkip", "")))) showUpdate(found);
+                else if (manual) Toast.makeText(MainActivity.this, done ? L.s("Ez a legújabb verzió: ", "You have the latest version: ") + version()
+                    : L.s("Nem értem el a GitHubot. Van internet?", "Could not reach GitHub. Are you online?"), Toast.LENGTH_LONG).show();
+            } });
+        } }.start();
+    }
+
+    private void showUpdate(final Updater.Release r) {
+        updateBox.removeAllViews();
+        LinearLayout k = card(updateBox);
+        k.addView(text(L.s("Új frissítés: ", "Update available: ") + r.version, 20, RED, true));
+        k.addView(text(L.s("Nálad most: ", "You have: ") + version(), 13, GRAY, false));
+        String n = Updater.notes(r.notes, L.en);
+        if (!n.isEmpty()) {
+            k.addView(text(L.s("Mi változott:", "What changed:"), 15, WHITE, true));
+            k.addView(text(n, 14, WHITE, false));
+        }
+        Button get = button(L.s("Letöltés megnyitása", "Open download"));
+        paint(get, true);
+        k.addView(get, wide());
+        get.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url))); }
+            catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
+        } });
+        Button skip = button(L.s("Ezt a verziót kihagyom", "Skip this version"));
+        k.addView(skip, wide());
+        skip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { prefs().edit().putString("updSkip", r.version).apply(); updateBox.removeAllViews(); } });
+        mainView.smoothScrollTo(0, 0);
     }
 
     /** Legelső képernyő: nyelv. Szándékosan mindkét nyelven szól. */
@@ -331,7 +399,7 @@ public final class MainActivity extends Activity implements Controller.Listener 
             .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { ctl.setApps(games, sel); } }).show();
     }
 
-    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); }
+    @Override protected void onResume() { super.onResume(); ctl.attach(this); refresh(); checkUpdate(false); }
     @Override protected void onPause() { stress.stop(L.s("Leállítva: kiléptél az appból", "Stopped: you left the app")); ctl.detach(); super.onPause(); }
 
     @Override public void onUpdate(String msg) {

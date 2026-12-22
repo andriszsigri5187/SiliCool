@@ -148,6 +148,15 @@ public class EngineTest {
         ok(sd.apply(sd.profile(Engine.DAILY)) == null && g(C + "0/scaling_max_freq").equals("1800000") && g(C + "6/scaling_max_freq").equals("2300000") && g(AD + "max_freq").equals("900000000"), "gyengébb chipnél a Napi alig fog vissza");
         ok(sd.apply(sd.profile(Engine.REST)) == null && g(C + "6/scaling_max_freq").equals("1300000"), "gyengébb chipnél a Hűvös is használható");
         R = old;
+        // --- Frissítés ---
+        ok(Updater.compare("1.0.10", "1.0.9") > 0 && Updater.compare("1.1", "1.1.0") == 0 && Updater.compare("1.0.1", "2.0") < 0, "verziók összehasonlítása");
+        String base = "https://github.com/andriszsigri5187/SiliCool/releases/tag/";
+        String js = "[{'tag_name':'v1.0.2','html_url':'" + base + "v1.0.2','prerelease':true,'draft':false,'body':'## Magyar\\r\\n- **Uj** gomb\\r\\n\\r\\n## English\\r\\n- New button'},{'tag_name':'v1.0.10','html_url':'" + base + "v1.0.10','body':null},{'tag_name':'v9.0','draft':true,'html_url':'" + base + "x'},{'tag_name':'v8.0','html_url':'https://gonosz.example/SiliCool/releases/x'}]";
+        js = js.replace('\'', '"'); Updater.Release rel = Updater.newest(js, "1.0.1");
+        ok(rel != null && rel.version.equals("1.0.10") && rel.notes.isEmpty(), "legújabb kiadás; vázlat és idegen link kihagyva");
+        ok(Updater.newest(js, "1.0.10") == null, "ugyanarra a verzióra nem szól");
+        String body = "## Magyar\r\n- **Uj** gomb\r\n\r\n## English\r\n- New button";
+        ok(Updater.notes(body, false).equals("•  Uj gomb") && Updater.notes(body, true).equals("•  New button") && Updater.notes("Javitas", true).equals("Javitas"), "változások a választott nyelven");
         // --- Angol nyelv ---
         L.en = true; e.relabel(); String hun = ".*[áéíóöőúüűÁÉÍÓÖŐÚÜŰ].*"; w(T + "0/temp", "50000");
         String all = String.join(" ", SelfCheck.run(e, new Turbo(e), new Charge(e), "x")) + e.diagnostics() + new Charge(e).diagnostics() + e.domains.get(0).status + Stress.Stats.verdict(80) + Stress.Stats.limitCheck(1, 2, 3, true) + e.apply(bad);
