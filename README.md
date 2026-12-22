@@ -51,6 +51,10 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 
 On Xiaomi phones, allow **Autostart** if you want Auto mode to resume after a reboot.
 
+## Community
+
+[Telegram group](https://t.me/+5bXJJwuYVQM3YjJk) for questions, feedback and news. English and Hungarian are both welcome.
+
 ## Build
 
 - `./build.sh` builds without Gradle on Ubuntu (required packages are listed in the script).

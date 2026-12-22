@@ -416,8 +416,12 @@ public final class MainActivity extends Activity implements Controller.Listener 
         names.addView(text(L.s("Verzió: ", "Version: ") + version(), 13, GRAY, false));
         names.addView(text(L.s("Készítette: Andris", "Made by Andris"), 13, GRAY, false));
         line.addView(names);
+        Button grp = button(L.s("Csatlakozz a Telegram-csoporthoz", "Join the Telegram group"));
+        paint(grp, true);
+        about.addView(grp, wide());
+        grp.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { link(Feedback.GROUP); } });
         LinearLayout links = row(about);
-        Button tgl = button("Telegram"), gh = button("GitHub");
+        Button tgl = button(L.s("Írj a készítőnek", "Message me")), gh = button("GitHub");
         links.addView(tgl, weight());
         links.addView(gh, weight());
         tgl.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { link(Feedback.TELEGRAM); } });

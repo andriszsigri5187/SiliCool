@@ -7,6 +7,7 @@ import java.net.URLEncoder;
 final class Feedback {
     static final String ISSUES = "https://github.com/andriszsigri5187/SiliCool/issues/new";
     static final String TELEGRAM = "https://t.me/andriszsigri5187";
+    static final String GROUP = "https://t.me/+5bXJJwuYVQM3YjJk";
     static final int MAX = 2000;
 
     static String title(boolean bug, String msg) {
