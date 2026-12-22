@@ -58,6 +58,19 @@ final class Turbo {
         if (!resting) poll(fg);
     }
 
+    private boolean wasOff;
+    /**
+     * Igaz, ha Automata mellett a kézzel választott Töltő profilról vissza kell térni a Napira: a kijelző azóta
+     * kikapcsolt, és most újra használják a telefont. Enélkül a Töltő ragadna be alapnak.
+     */
+    boolean backToDaily(boolean screenOn, int profile) {
+        if (!screenOn) { wasOff = true; return false; }
+        boolean woke = wasOff;
+        wasOff = false;
+        return woke && autoRest && profile == Engine.REST;
+    }
+    void picked() { wasOff = false; }
+
     void endRest() throws RootShell.ShellException {
         if (!resting) return;
         resting = false;

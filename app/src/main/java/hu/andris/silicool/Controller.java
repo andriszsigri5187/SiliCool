@@ -173,6 +173,11 @@ final class Controller {
         if (!turbo.watching()) return;
         // Ha a saját képernyőnk látszik, nem kell a rendszert kérdezni.
         boolean on = screenOn();
+        if (turbo.backToDaily(on, profile)) {
+            turbo.endRest();
+            turbo.leave();
+            if (engine.apply(engine.profile(Engine.DAILY)) == null) saveProfile(Engine.DAILY);
+        }
         turbo.poll(visible ? app.getPackageName() : on && turbo.enabled ? turbo.foreground() : "", on, plugged());
         saveTurboState();
     }
@@ -210,6 +215,7 @@ final class Controller {
             if (turbo.enabled || turbo.autoRest) syncService();
             // Ugyanazon bekapcsoláson belül folytatjuk a beállított profilt; újraindítás után minden gyári.
             int p = prefs.getInt("profile", Engine.BALANCED);
+            if (turbo.autoRest && p == Engine.REST) p = Engine.DAILY;
             if (engine.canWrite() && p != Engine.BALANCED && (turbo.autoRest || (engine.bootId.length() > 0 && engine.bootId.equals(prefs.getString("boot", ""))))) {
                 profile = p;
                 Map<String, Engine.Limit> m = p == Engine.CUSTOM ? custom() : engine.profile(p);
@@ -224,6 +230,7 @@ final class Controller {
     void applyProfile(final int p, final Map<String, Engine.Limit> values) {
         submit(new Job() { @Override public String run() throws Exception {
             turbo.endRest();
+            turbo.picked();
             if (turbo.active) turbo.leave();
             saveTurboState();
             if (p == Engine.BALANCED) {
@@ -244,6 +251,7 @@ final class Controller {
             saveProfile(p);
             syncService();
             for (Engine.Domain d : engine.domains) if (d.status.startsWith("✗")) return L.s("Beírva, de nem minden maradt meg – nézd a kártyákat", "Applied, but not everything stuck. Check the cards");
+            if (p == Engine.REST && turbo.autoRest) return L.s("Töltő beállítva. Az Automata a következő feloldáskor visszavált Napira", "Charging profile set. Auto mode returns to Daily at the next unlock");
             return L.s("Beállítva és visszaolvasva", "Applied and verified");
         } });
     }

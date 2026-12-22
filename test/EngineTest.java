@@ -80,6 +80,11 @@ public class EngineTest {
         // --- Automata ---
         w(U, "0.00"); w(T + "0/temp", "50000"); e.discover(); e.restore();
         ok(e.apply(e.profile(Engine.DAILY)) == null && g(C + "0/scaling_max_freq").equals("2200000") && g(C + "4/scaling_max_freq").equals("2600000") && g(C + "7/scaling_max_freq").equals("2300000"), "Napi profil");
+        Turbo bd = new Turbo(e); bd.autoRest = true;
+        ok(!bd.backToDaily(true, Engine.REST), "kézi Töltő: amíg nézed, marad");
+        ok(!bd.backToDaily(false, Engine.REST) && bd.backToDaily(true, Engine.REST) && !bd.backToDaily(true, Engine.REST), "kézi Töltő: feloldáskor egyszer vissza Napira");
+        bd.backToDaily(false, Engine.REST); bd.picked(); ok(!bd.backToDaily(true, Engine.REST), "kézi Töltő: frissen választva nem ugrik vissza azonnal");
+        bd.backToDaily(false, 0); ok(!bd.backToDaily(true, Engine.GAMING), "kézi Játék profilhoz nem nyúl"); bd.autoRest = false; bd.backToDaily(false, 0); ok(!bd.backToDaily(true, Engine.REST), "Automata nélkül a kézi Töltő marad");
         Turbo q = new Turbo(e); q.games.add(M); q.modes.put(M, Engine.GAMING); q.enabled = q.autoRest = true;
         q.poll("", false, false); ok(!q.resting, "zsebben, töltő nélkül nem vált");
         q.poll("", true, true); ok(!q.resting, "töltőn, de használat közben nem vált");
