@@ -152,6 +152,19 @@ public final class MainActivity extends Activity implements Controller.Listener 
         Button tile = button(L.s("Gyorsgomb a lehúzható sávba", "Add a Quick Settings tile"));
         ac.addView(tile, wide());
         tile.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { addTile(); } });
+        final Button what = button("");
+        ac.addView(what, wide());
+        tileLabel(what);
+        what.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            new AlertDialog.Builder(MainActivity.this).setTitle(L.s("Mit csináljon a gyorsgomb?", "What should the tile do?"))
+                .setSingleChoiceItems(AutoTile.names(), prefs().getInt("tile", 0), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                    prefs().edit().putInt("tile", w).apply();
+                    tileLabel(what);
+                    d.dismiss();
+                    if (ctl.shizuku && w <= AutoTile.PROFILE) Toast.makeText(MainActivity.this, L.s("Ehhez root szükséges, Shizukuval csak megnyitja az appot", "This requires root. With Shizuku it only opens the app"), Toast.LENGTH_LONG).show();
+                    else if (w == AutoTile.CLEAN && ctl.turbo.kill.isEmpty()) pick(false);
+                } }).setNegativeButton(L.s("Mégse", "Cancel"), null).show();
+        } });
         autoStart.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openAutoStart(); } });
         autoMode.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked()) return; clean(); ctl.setAuto(!ctl.turbo.autoRest); } });
         root.addView(profileLabel = label(L.s("Profil kézzel", "Manual profile")));
@@ -554,6 +567,8 @@ public final class MainActivity extends Activity implements Controller.Listener 
         }
         try { startActivity(i); } catch (ActivityNotFoundException e) { Toast.makeText(this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
     }
+
+    private void tileLabel(Button b) { b.setText(L.s("Gyorsgomb: ", "Tile: ") + AutoTile.names()[Math.max(0, Math.min(AutoTile.OPEN, prefs().getInt("tile", 0)))]); }
 
     /** Android 13-tól a rendszer felajánlja a gyorsgomb hozzáadását; reflexió, mert a régi platform-jarban nincs benne. */
     private void addTile() {
