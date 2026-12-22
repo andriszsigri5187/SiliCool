@@ -149,6 +149,9 @@ public final class MainActivity extends Activity implements Controller.Listener 
         ac.addView(text(L.s("Napi: böngésző, TikTok, chat – hűvösen\nJáték: magától, játékonként állítható erősséggel\nTöltő: ha a kijelző ki van kapcsolva és töltőn van\nÚjraindítás után kb. fél perccel magától folytatja", "Daily: browsing, TikTok, chat, kept cool\nGame: automatic, strength set per game\nCharging: when the screen is off and it is plugged in\nResumes by itself about 30 seconds after a reboot"), 13, GRAY, false));
         Button autoStart = button(L.s("Automatikus indítás engedélye (Xiaomi)", "Autostart permission (Xiaomi)"));
         ac.addView(autoStart, wide());
+        Button tile = button(L.s("Gyorsgomb a lehúzható sávba", "Add a Quick Settings tile"));
+        ac.addView(tile, wide());
+        tile.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { addTile(); } });
         autoStart.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openAutoStart(); } });
         autoMode.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked()) return; clean(); ctl.setAuto(!ctl.turbo.autoRest); } });
         root.addView(profileLabel = label(L.s("Profil kézzel", "Manual profile")));
@@ -550,6 +553,25 @@ public final class MainActivity extends Activity implements Controller.Listener 
             i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://shizuku.rikka.app/download/"));
         }
         try { startActivity(i); } catch (ActivityNotFoundException e) { Toast.makeText(this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
+    }
+
+    /** Android 13-tól a rendszer felajánlja a gyorsgomb hozzáadását; reflexió, mert a régi platform-jarban nincs benne. */
+    private void addTile() {
+        String help = L.s("Húzd le a sávot, koppints a szerkesztésre, és húzd be a SiliCoolt", "Pull down the panel, tap edit, and drag in SiliCool");
+        try {
+            Class<?> consumer = Class.forName("java.util.function.Consumer");
+            Object cb = java.lang.reflect.Proxy.newProxyInstance(getClassLoader(), new Class<?>[]{consumer}, new java.lang.reflect.InvocationHandler() {
+                @Override public Object invoke(Object o, java.lang.reflect.Method m, Object[] a) {
+                    String n = m.getName();
+                    return n.equals("equals") ? (Object) (o == a[0]) : n.equals("hashCode") ? (Object) System.identityHashCode(o) : n.equals("toString") ? "tile" : null;
+                }
+            });
+            java.util.concurrent.Executor ex = new java.util.concurrent.Executor() { @Override public void execute(Runnable r) { runOnUiThread(r); } };
+            Object sb = getSystemService("statusbar");
+            sb.getClass().getMethod("requestAddTileService", ComponentName.class, CharSequence.class, android.graphics.drawable.Icon.class, java.util.concurrent.Executor.class, consumer)
+                .invoke(sb, new ComponentName(this, AutoTile.class), "SiliCool", android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat), ex, cb);
+        } catch (Exception e) { /* régebbi Android vagy a gyártó letiltotta: marad a kézi út */ }
+        Toast.makeText(this, L.s("Ha nem ugrik fel semmi: ", "If nothing pops up: ") + help, Toast.LENGTH_LONG).show();
     }
 
     /** A HyperOS/MIUI külön engedélyhez köti az újraindítás utáni indulást. */

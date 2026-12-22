@@ -262,6 +262,12 @@ final class Controller {
     void setAuto(final boolean on) {
         prefs.edit().putBoolean("auto", on).putBoolean("turbo", on).apply();
         submit(new Job() { @Override public String run() throws Exception {
+            if (on && !engine.canWrite()) { // kapcsolat vagy root nélkül ne látszódjon bekapcsoltnak
+                prefs.edit().putBoolean("auto", false).putBoolean("turbo", false).apply();
+                turbo.autoRest = turbo.enabled = false;
+                if (!engine.ready) throw new RootShell.ShellException(error != null ? error : L.s("Nem sikerült kapcsolódni.", "Could not connect."));
+                return Engine.needRoot();
+            }
             turbo.endRest();
             turbo.leave();
             turbo.autoRest = turbo.enabled = on;

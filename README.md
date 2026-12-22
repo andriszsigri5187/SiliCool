@@ -21,6 +21,7 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 - **Auto mode:** Daily profile, switches for selected games, and drops to low clocks while charging with the screen off.
 - **Honest readings:** every value is read back, and a check mark appears only when a limit is proven.
 - **Update notice** in the app, with the list of changes. It asks GitHub at most once a day, sends no data from the phone and can be turned off.
+- **Quick Settings tile** to turn Auto mode on or off.
 - **Feedback form** in the app: nothing is sent by itself, you review it and send it on Telegram, as a GitHub issue or elsewhere.
 - **Six accent colors** with a black or gray background.
 - **English and Hungarian** interface.

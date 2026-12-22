@@ -149,6 +149,7 @@ public class EngineTest {
         ok(sd.apply(sd.profile(Engine.REST)) == null && g(C + "6/scaling_max_freq").equals("1300000"), "gyengébb chipnél a Hűvös is használható");
         R = old;
         // --- Frissítés ---
+        ok(Updater.compare("1.0.3.1", "1.0.3.BETA") > 0 && Updater.compare("1.0.3.1", "1.0.3.1.BETA") == 0 && Updater.compare("1.0.4", "1.0.3.1.BETA") > 0, "négytagú verzió");
         ok(Updater.compare("1.0.3", "1.0.3.BETA") == 0 && Updater.compare("1.0.4", "1.0.3.BETA") > 0 && Updater.compare("1.0.2", "1.0.3.BETA") < 0, "BETA végződés nem zavarja a frissítéskeresést");
         ok(Updater.compare("1.0.10", "1.0.9") > 0 && Updater.compare("1.1", "1.1.0") == 0 && Updater.compare("1.0.1", "2.0") < 0, "verziók összehasonlítása");
         String base = "https://github.com/andriszsigri5187/SiliCool/releases/tag/";
