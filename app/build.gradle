@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+def ksFile = rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'hu.andris.silicool'
+    compileSdk 35
+    defaultConfig { applicationId 'hu.andris.silicool'; minSdk 29; targetSdk 33; versionCode 1; versionName '1.0.0' }
+    if (ksFile.exists()) {
+        signingConfigs { release { storeFile file(ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { abortOnError false }
+}

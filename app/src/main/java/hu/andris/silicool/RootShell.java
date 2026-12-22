@@ -1,0 +1,105 @@
+package hu.andris.silicool;
+
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Egyetlen, tartós root-shell. Csak az Engine rögzített parancsait futtatja. */
+final class RootShell {
+    static final class ShellException extends Exception {
+        ShellException(String m) { super(m); }
+    }
+    private static final String EOF = "\u0000EOF";
+    interface Launcher { Process open() throws ShellException; }
+    private Launcher launcher;
+    private boolean needRoot;
+    private boolean root = true;    // Magisk vagy Shizuku: csak az üzenetekhez
+    volatile int uid = -1;          // 0 = root, 2000 = Shizuku (ADB-jog)
+    private Process proc;
+    private Writer in;
+    private BlockingQueue<String> out;
+    private int seq;
+
+    RootShell(final String binary, boolean needRoot) {
+        this.needRoot = needRoot;
+        launcher = new Launcher() { @Override public Process open() throws ShellException {
+            try { return new ProcessBuilder(binary).redirectErrorStream(true).start(); }
+            catch (IOException e) { throw new ShellException(L.s("Nincs su parancs – a telefon nem rootolt, vagy a Magisk nem fut.", "No su command found. The phone is not rooted, or Magisk is not running.")); }
+        } };
+    }
+    RootShell(Launcher l) { launcher = l; root = needRoot = false; }
+
+    /** Hozzáférési mód váltása; a régi kapcsolatot lezárja. */
+    synchronized void use(RootShell other) {
+        close();
+        launcher = other.launcher; needRoot = other.needRoot; root = other.root;
+    }
+
+    synchronized void open() throws ShellException {
+        if (proc != null) return;
+        proc = launcher.open();
+        in = new OutputStreamWriter(proc.getOutputStream());
+        final BlockingQueue<String> q = new LinkedBlockingQueue<String>();
+        out = q;
+        final BufferedReader r = new BufferedReader(new InputStreamReader(proc.getInputStream()));
+        Thread t = new Thread("root-reader") {
+            @Override public void run() {
+                try { String l; while ((l = r.readLine()) != null) q.add(l); } catch (IOException ignored) { }
+                q.add(EOF);
+            }
+        };
+        t.setDaemon(true);
+        t.start();
+        // Hosszabb várakozás: itt ugrik fel a Magisk engedélykérése.
+        List<String> id = raw("exec 2>/dev/null; id -u", 40000,
+                root ? L.s("A root-kérés időtúllépés miatt megszakadt. Engedélyezd a Magiskban, majd próbáld újra.", "The root request timed out. Allow it in Magisk, then try again.") : L.s("A Shizuku nem válaszolt időben.", "Shizuku did not respond in time."));
+        uid = id.isEmpty() ? -1 : (int) Engine.num(id.get(id.size() - 1));
+        if (needRoot && !(id.size() > 0 && id.get(id.size() - 1).trim().equals("0"))) {
+            close();
+            throw new ShellException(L.s("A root-hozzáférés meg lett tagadva. Magisk → Superuser alatt engedélyezd az appot.", "Root access was denied. Allow the app under Magisk → Superuser."));
+        }
+    }
+
+    synchronized List<String> run(String cmd) throws ShellException {
+        open();
+        return raw(cmd, 8000, L.s("A parancs nem válaszolt időben.", "The command did not respond in time."));
+    }
+
+    private List<String> raw(String cmd, long timeoutMs, String timeoutMsg) throws ShellException {
+        String end = "__END_" + (++seq) + "__";
+        List<String> res = new ArrayList<String>();
+        try {
+            in.write(cmd + "\necho " + end + "\n");
+            in.flush();
+        } catch (IOException e) {
+            close();
+            throw lost();
+        }
+        long until = System.nanoTime() + timeoutMs * 1000000L;
+        try {
+            while (true) {
+                String l = out.poll(Math.max(1, (until - System.nanoTime()) / 1000000L), TimeUnit.MILLISECONDS);
+                if (l == null) { close(); throw new ShellException(timeoutMsg); }
+                if (l.equals(EOF)) {
+                    close();
+                    throw lost();
+                }
+                if (l.equals(end)) return res;
+                res.add(l);
+            }
+        } catch (InterruptedException e) {
+            close();
+            throw new ShellException(L.s("Megszakítva.", "Interrupted."));
+        }
+    }
+
+    private ShellException lost() {
+        return new ShellException(root ? L.s("A root-hozzáférés megszakadt vagy meg lett tagadva.", "Root access was lost or denied.") : L.s("Megszakadt a kapcsolat a Shizukuval. Nézd meg, fut-e, aztán kapcsolódj újra.", "Lost the connection to Shizuku. Check that it is running, then reconnect."));
+    }
+
+    synchronized void close() {
+        if (proc != null) { try { in.close(); } catch (IOException ignored) { } proc.destroy(); }
+        proc = null;
+        uid = -1;
+    }
+}
