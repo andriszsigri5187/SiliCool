@@ -29,6 +29,8 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 - **Tester program:** Beta (early version notices, temperature chart, quick bug report) and Developer (editable and shareable profiles, experimental features, detailed log, raw sensors). Places are limited. Apply through [@silicool_test_bot](https://t.me/silicool_test_bot), and if you are accepted you get a code. `testers.txt` holds only hashes of the codes. Both levels need an account (email and password, Google Firebase) that backs up profiles and settings. See [PRIVACY.md](PRIVACY.md).
 - **App control** (Beta, Root or Shizuku): disable apps or limit their background use, and restore them later. Core system apps are locked.
 - **Module manager** (Developer, root only): list, toggle, remove and install Magisk/KernelSU modules. It shows what a module does before installing, but it cannot prove that a module is safe.
+- **Status bar** (optional): works with the separate SiliCool Status module for LSPosed, which shows the CPU temperature and the active profile next to the clock.
+- **SiliCool Pro** (optional, paid, closed source): a separate app with statistics for each game. It gets one measurement every 30 seconds while a listed game runs, and keeps it on the phone. Everything in SiliCool itself stays free.
 - **Quick Settings tile** with a selectable action: Auto mode, next profile, cleanup, 60 Hz or opening the app.
 - **Feedback form** in the app: nothing is sent by itself, you review it and send it on Telegram, as a GitHub issue or elsewhere.
 - **Six accent colors** with a black or gray background.

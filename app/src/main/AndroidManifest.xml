@@ -5,7 +5,13 @@
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Csak azonos kulccsal aláírt app küldhet állapotot a SiliCool Status modulnak. -->
+    <permission android:name="hu.andris.silicool.permission.STATUS" android:protectionLevel="signature" />
+    <uses-permission android:name="hu.andris.silicool.permission.STATUS" />
     <queries>
+        <package android:name="com.android.systemui" />
+        <package android:name="hu.andris.silicool.pro" />
+        <package android:name="io.github.andriszsigri5187.silicoolstatus" />
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.android.dynsystem" />
         <intent>

@@ -11,6 +11,8 @@ Fiók csak a tesztelői szintekhez (Béta, Fejlesztői) kell. Ekkor ez kerül a 
 
 Ha a Telegram-botnál (@silicool_test_bot) jelentkezel, a bot a Telegram-azonosítódat, nevedet, a válaszaidat és a kapott kódot a készítő saját eszközén tárolja, a jelentkezések kezeléséhez. Törlés a botnak írt `/torles` paranccsal. A Telegram a saját szabályai szerint kezeli az üzeneteket.
 
+Ha telepíted a külön SiliCool Pro appot, a SiliCool játék közben átadja neki a játék nevét, a hőfokot és a profilt. Ez a telefonodon marad, és ott bármikor törölheted. Ha a boton keresztül kódot veszel, a bot a fizetés azonosítóját is megőrzi, hogy vissza lehessen téríteni; a kártyaadatokat csak a Telegram és a fizetési szolgáltató látja.
+
 **Mire kell a fiók:** csak arra, hogy telefonváltáskor visszakapd ezeket. Nincs reklám, követés vagy eladás.
 **Ki látja:** más felhasználó nem. A készítő a Firebase kezelőfelületén hozzáfér, a Google pedig szolgáltatóként tárolja.
 **Meddig:** amíg nem törlöd. Az appban: Beállítások → Tesztelői fiók → Fiók törlése. Ez a fiókot és a mentést is azonnal törli.
@@ -26,6 +28,8 @@ Only the tester levels (Beta, Developer) need an account. In that case these are
 - your own and edited profiles, game list, list of apps to stop, strengths, heat limit, theme, language and a hash and the level of your tester code
 
 If you apply through the Telegram bot (@silicool_test_bot), it stores your Telegram ID, name, answers and the code you got on the developer's own device, to handle applications. Send `/delete` to the bot to remove them. Telegram handles messages under its own policy.
+
+If you install the separate SiliCool Pro app, SiliCool passes the game's name, the temperature and the profile to it while you play. This stays on your phone and you can delete it there any time. If you buy a code through the bot, it also keeps the payment ID so the payment can be refunded; only Telegram and the payment provider see your card details.
 
 **Purpose of the account:** only to give these back to you on a new phone. No ads, tracking or selling.
 **Who can see it:** no other user. The developer has access through the Firebase console, and Google stores it as the provider.

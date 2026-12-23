@@ -193,6 +193,39 @@ final class Controller {
     private void notifyUi(final String msg) {
         trace.add(engine, MainActivity.name(profile), error != null ? "! " + error : msg == null || msg.startsWith("DIAG") || msg.startsWith("CHECK") ? null : msg);
         main.post(new Runnable() { @Override public void run() { if (listener != null) listener.onUpdate(msg); } });
+        toStatusBar();
+        toStatistics();
+    }
+    private long playAt;
+    /** Játék közben fél percenként egy mérés a külön telepíthető SiliCool Pro statisztikájának; nélküle nem megy sehova. */
+    private void toStatistics() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        String g = turbo.game();
+        if (g.isEmpty() || error != null || (playAt != 0 && now - playAt < 30000)) return;
+        playAt = now;
+        app.sendBroadcast(new Intent("hu.andris.silicool.PLAY").setPackage("hu.andris.silicool.pro").putExtra("game", g).putExtra("profile", MainActivity.name(turbo.mode))
+            .putExtra("temp", Float.isNaN(engine.cpuTemp) ? -1 : Math.round(engine.cpuTemp)).putExtra("gpu", Float.isNaN(engine.gpuTemp) ? -1 : Math.round(engine.gpuTemp)));
+    }
+
+    private String sent = "";
+    private long sentAt, askedAt;
+    private boolean module;
+    /** A külön telepíthető SiliCool Status LSPosed-modulnak adja át a hőfokot és a profilt; nélküle nem küld semmit. */
+    private void toStatusBar() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (askedAt == 0 || now - askedAt > 60000) {
+            askedAt = now;
+            try { app.getPackageManager().getPackageInfo("io.github.andriszsigri5187.silicoolstatus", 0); module = true; }
+            catch (android.content.pm.PackageManager.NameNotFoundException e) { module = false; }
+        }
+        if (!module || error != null || !engine.ready) return;
+        boolean live = (visible || engine.desired != null) && !Float.isNaN(engine.cpuTemp); // különben régi mérés
+        int t = live ? Math.round(engine.cpuTemp) : -1;
+        String p = turbo.active ? L.s("Turbó", "Turbo") : MainActivity.name(profile), key = t + p;
+        if (key.equals(sent) && now - sentAt < 20000) return;
+        sent = key;
+        sentAt = now;
+        app.sendBroadcast(new Intent("hu.andris.silicool.STATUS").setPackage("com.android.systemui").putExtra("temp", t).putExtra("profile", p));
     }
 
     void attach(Listener l) { listener = l; visible = true;

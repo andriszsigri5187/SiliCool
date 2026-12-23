@@ -21,6 +21,8 @@ final class Turbo {
     private String current = "";
     volatile int mode = Engine.MEDIUM;
 
+    /** A most futó, listázott játék csomagneve; üres, ha nincs. */
+    String game() { return active ? current : ""; }
     int modeOf(String pkg) {
         Integer m = modes.get(pkg);
         if (m != null) return m;
