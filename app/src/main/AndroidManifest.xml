@@ -10,7 +10,6 @@
     <uses-permission android:name="hu.andris.silicool.permission.STATUS" />
     <queries>
         <package android:name="com.android.systemui" />
-        <package android:name="hu.andris.silicool.pro" />
         <package android:name="io.github.andriszsigri5187.silicoolstatus" />
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.android.dynsystem" />
@@ -41,6 +40,8 @@
         </activity>
         <activity android:name=".ModulesPage" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AppsPage" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name="hu.andris.silicool.pro.MainActivity" android:exported="false" android:label="SiliCool Pro" android:icon="@drawable/tool_stats" android:taskAffinity="hu.andris.silicool.pro" android:screenOrientation="portrait" android:theme="@style/App.Purple" />
+        <receiver android:name="hu.andris.silicool.pro.Feed" android:exported="false" />
         <!-- Beépített appok: külön feladatban futnak, hogy a SiliCool megnyitása ne zárja be őket -->
         <activity android:name="hu.sajat.torch.MainActivity" android:exported="false" android:label="Torch Level" android:icon="@drawable/tool_torch"
             android:theme="@android:style/Theme.Material.NoActionBar" android:taskAffinity="hu.andris.silicool.torch"

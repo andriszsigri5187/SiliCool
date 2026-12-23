@@ -7,7 +7,7 @@ if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
 android {
     namespace 'hu.andris.silicool'
     compileSdk 35
-    defaultConfig { applicationId 'hu.andris.silicool'; minSdk 29; targetSdk 33; versionCode 24; versionName '1.0.5.0.PRE.BETA' }
+    defaultConfig { applicationId 'hu.andris.silicool'; minSdk 29; targetSdk 33; versionCode 25; versionName '1.0.5.1.PRE.BETA' }
     if (ksFile.exists()) {
         signingConfigs { release { storeFile file(ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } }
         buildTypes { release { signingConfig signingConfigs.release } }

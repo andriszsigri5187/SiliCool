@@ -30,7 +30,7 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 - **App control** (Beta, Root or Shizuku): disable apps or limit their background use, and restore them later. Core system apps are locked.
 - **Module manager** (Developer, root only): list, toggle, remove and install Magisk/KernelSU modules. It shows what a module does before installing, but it cannot prove that a module is safe.
 - **Status bar** (optional): works with the separate SiliCool Status module for LSPosed, which shows the CPU temperature and the active profile next to the clock.
-- **SiliCool Pro** (optional, paid, closed source): a separate app with statistics for each game. It gets one measurement every 30 seconds while a listed game runs, and keeps it on the phone. Everything in SiliCool itself stays free.
+- **Game statistics (Pro)**: play time, temperature and battery use for each game, unlocked with a paid code. It takes one measurement every 30 seconds while a listed game runs, and keeps it on the phone. Everything else stays free.
 - **Quick Settings tile** with a selectable action: Auto mode, next profile, cleanup, 60 Hz or opening the app.
 - **Feedback form** in the app: nothing is sent by itself, you review it and send it on Telegram, as a GitHub issue or elsewhere.
 - **Six accent colors** with a black or gray background.
@@ -70,7 +70,8 @@ On Xiaomi phones, allow **Autostart** if you want Auto mode to resume after a re
 - `./build.sh` builds without Gradle on Ubuntu (required packages are listed in the script).
 - `./test.sh` runs the engine tests on a fake sysfs tree.
 - `builtin-apps` holds the three built-in apps as bytecode, taken from the author's own APKs. The DSU app includes [XZ for Java](https://tukaani.org/xz/java.html).
-- The Gradle project does not include the built-in apps and has not been tested in Android Studio. Use `./build.sh`.
+- `pro/classes.dex` is the paid Pro part. It is closed source, all rights reserved.
+- The Gradle project does not include the built-in apps or the Pro part and has not been tested in Android Studio. Use `./build.sh`.
 
 ## Magyarul
 

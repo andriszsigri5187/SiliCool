@@ -108,10 +108,7 @@ final class Drawer {
         own(R.drawable.tool_torch, "Torch Level", "hu.sajat.torch.MainActivity");
         own(R.drawable.tool_charge, "Töltés Hő", "hu.sajat.hoto.MainActivity");
         own(R.drawable.icon, "DSU Váltó", "hu.sajat.osb.MainActivity");
-        item(a.getDrawable(R.drawable.tool_stats), L.s("Játékstatisztika", "Game statistics") + "  ·  Pro", new Runnable() { @Override public void run() {
-            Intent i = a.getPackageManager().getLaunchIntentForPackage("hu.andris.silicool.pro");
-            start(i != null ? i : new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/andriszsigri5187/SiliCool-Pro/releases/latest")));
-        } });
+        own(R.drawable.tool_stats, L.s("Játékstatisztika", "Game statistics") + "  ·  Pro", "hu.andris.silicool.pro.MainActivity");
         int lv = Controller.get(a).level();
         if (lv >= Pass.BETA) item(a.getDrawable(R.drawable.tool_apps), L.s("Appkezelő", "App control"), new Runnable() { @Override public void run() { start(new Intent(a, AppsPage.class)); } });
         if (lv == Pass.DEV) item(a.getDrawable(R.drawable.tool_modules), L.s("Modulok", "Modules"), new Runnable() { @Override public void run() { start(new Intent(a, ModulesPage.class)); } });

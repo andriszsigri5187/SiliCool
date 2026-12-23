@@ -197,13 +197,13 @@ final class Controller {
         toStatistics();
     }
     private long playAt;
-    /** Játék közben fél percenként egy mérés a külön telepíthető SiliCool Pro statisztikájának; nélküle nem megy sehova. */
+    /** Játék közben fél percenként egy mérés a Pro statisztikának; a telefonon marad. */
     private void toStatistics() {
         long now = android.os.SystemClock.elapsedRealtime();
         String g = turbo.game();
         if (g.isEmpty() || error != null || (playAt != 0 && now - playAt < 30000)) return;
         playAt = now;
-        app.sendBroadcast(new Intent("hu.andris.silicool.PLAY").setPackage("hu.andris.silicool.pro").putExtra("game", g).putExtra("profile", MainActivity.name(turbo.mode))
+        app.sendBroadcast(new Intent("hu.andris.silicool.PLAY").setClassName(app, "hu.andris.silicool.pro.Feed").putExtra("game", g).putExtra("profile", MainActivity.name(turbo.mode))
             .putExtra("temp", Float.isNaN(engine.cpuTemp) ? -1 : Math.round(engine.cpuTemp)).putExtra("gpu", Float.isNaN(engine.gpuTemp) ? -1 : Math.round(engine.gpuTemp)));
     }
 
