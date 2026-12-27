@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SiliCool</string>
+    <color name="icon_bg">#FF0B1424</color>
+    <color name="bg">#FF000000</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#FFFF3B3B</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+    </style>
+    <style name="App.Purple"><item name="android:colorAccent">#FFA78BFA</item></style>
+    <style name="App.Blue"><item name="android:colorAccent">#FF38BDF8</item></style>
+    <style name="App.Green"><item name="android:colorAccent">#FF34D399</item></style>
+    <style name="App.Pink"><item name="android:colorAccent">#FFFF4FB0</item></style>
+    <style name="App.Yellow"><item name="android:colorAccent">#FFFACC15</item></style>
+</resources>
