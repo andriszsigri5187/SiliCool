@@ -40,6 +40,10 @@ public final class MainActivity extends Page implements Controller.Listener {
     private TextView autoText;
     private LinearLayout page1;
     private UpdatePage upd;
+    /** A Frissítés teljes képernyős ablaka, ha nyitva van. */
+    private FrameLayout updWin;
+    /** Értesítésből nyitott frissítési ablak: a bejelentkezés után nyílik meg. */
+    private boolean pendingUpdate;
     private boolean checking;
     private StressPage stress;
     private final Button[] nav = new Button[4];
@@ -166,9 +170,10 @@ public final class MainActivity extends Page implements Controller.Listener {
         stress = new StressPage(this, ctl);
         root.addView(stress.view);
         root.addView(page3 = col());
-        root.addView((upd = new UpdatePage(this, ctl)).view);
+        upd = new UpdatePage(this, ctl); // a nézete a Frissítés ablakban jelenik meg, lásd openUpdateWindow()
         mainView = sv;
-        tab(getIntent().getBooleanExtra("update", false) ? 3 : openTab); // értesítésre a frissítés fül nyílik
+        tab(openTab);
+        pendingUpdate = getIntent().getBooleanExtra("update", false); // értesítésre a frissítési ablak nyílik
         root = page1; // innentől minden a Vezérlés fülre kerül
         root.addView(label(L.s("Automata mód", "Auto mode")));
         LinearLayout ac = card(root);
@@ -350,7 +355,8 @@ public final class MainActivity extends Page implements Controller.Listener {
     }
 
     @Override public void onBackPressed() {
-        if (wizard == null && drawer.isOpen()) drawer.close();
+        if (updWin != null) closeUpdateWindow();
+        else if (wizard == null && drawer.isOpen()) drawer.close();
         else if (wizard == null) super.onBackPressed();
         else if (!wizard.back()) { if (ctl.seenIntro() && ctl.hasAccess()) closeWizard(); else super.onBackPressed(); }
     }
@@ -607,14 +613,44 @@ public final class MainActivity extends Page implements Controller.Listener {
         upd.run();
     }
 
+    /** A Frissítés teljes képernyős ablaka: fent a visszalépés és a cím, alatta a frissítés nézete. */
+    private void openUpdateWindow() {
+        if (updWin != null) return;
+        FrameLayout win = new FrameLayout(this);
+        win.setBackground(Theme.background());
+        LinearLayout wrap = col();
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(px(10), px(12), px(14), px(6));
+        Button back = button(L.s("‹ Vissza", "‹ Back"));
+        back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { closeUpdateWindow(); } });
+        top.addView(back);
+        top.addView(text(L.s("Frissítés", "Update"), 20, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        wrap.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        ViewGroup old = (ViewGroup) upd.view.getParent();
+        if (old != null) old.removeView(upd.view);
+        wrap.addView(upd.view, new LinearLayout.LayoutParams(-1, 0, 1));
+        win.addView(wrap, new FrameLayout.LayoutParams(-1, -1));
+        addContentView(win, new FrameLayout.LayoutParams(-1, -1));
+        updWin = win;
+        upd.refresh();
+    }
+
+    private void closeUpdateWindow() {
+        if (updWin == null) return;
+        ViewGroup p = (ViewGroup) updWin.getParent();
+        if (p != null) p.removeView(updWin);
+        updWin = null;
+    }
+
     private void tab(int t) {
+        if (t == 3) { openUpdateWindow(); return; } // a Frissítés fül külön ablakot nyit, a fülváltás nem történik meg
         openTab = t;
         if (t != 1) stress.stop(L.s("Leállítva: elhagytad a fület", "Stopped: you left the tab"));
         page1.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         stress.view.setVisibility(t == 1 ? View.VISIBLE : View.GONE);
         page3.setVisibility(t == 2 ? View.VISIBLE : View.GONE);
-        upd.view.setVisibility(t == 3 ? View.VISIBLE : View.GONE);
-        if (t == 3) upd.refresh();
         head.setVisibility(t == 2 || t == 3 ? View.GONE : View.VISIBLE);
         for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == t);
         mainView.scrollTo(0, 0);
@@ -783,7 +819,7 @@ public final class MainActivity extends Page implements Controller.Listener {
             .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { ctl.setApps(games, sel); } }).show();
     }
 
-    @Override protected void onResume() { super.onResume(); if (refused) return; ctl.attach(this); refresh(); checkUpdate(false); UpdateJob.sync(this); Account.sync(this, ctl, false); showGroupOnce(); }
+    @Override protected void onResume() { super.onResume(); if (refused) return; ctl.attach(this); refresh(); if (pendingUpdate && wizard == null && ctl.seenIntro() && ctl.hasAccess()) { pendingUpdate = false; openUpdateWindow(); } checkUpdate(false); UpdateJob.sync(this); Account.sync(this, ctl, false); showGroupOnce(); }
 
     /** Első indításkor egyszer felajánlja a Telegram-csoportot. Később a Beállítások alján érhető el. */
     private void showGroupOnce() {

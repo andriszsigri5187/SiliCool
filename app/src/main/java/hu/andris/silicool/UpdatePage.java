@@ -32,47 +32,56 @@ final class UpdatePage {
         ctl = c;
         current = this;
         view = a.col();
-        view.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Felül a görgethető tartalom (mi frissül, mi változott), alul a fix gomb sáv.
+        LinearLayout body = a.col();
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(body);
+        view.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout bottom = a.col();
+        bottom.setPadding(a.px(16), a.px(8), a.px(16), a.px(12));
+        view.addView(bottom, a.wide());
 
         ImageView logo = new ImageView(a);
         logo.setImageResource(R.drawable.icon);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.px(84), a.px(84));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         lp.topMargin = a.px(18);
-        view.addView(logo, lp);
+        body.addView(logo, lp);
 
-        view.addView(center(a.text("SiliCool", 26, WHITE, true)), a.wide());
-        view.addView(center(a.text(a.version(), 17, GRAY, false)), a.wide());
+        body.addView(center(a.text("SiliCool", 26, WHITE, true)), a.wide());
+        body.addView(center(a.text(a.version(), 17, GRAY, false)), a.wide());
+        body.addView(center(a.text(Device.get().phone + " · " + Device.get().chip, 14, GRAY, false)), a.wide());
         status = center(a.text("", 17, Theme.accent(), true));
-        view.addView(status, a.wide());
-        percent = center(a.text("", 44, WHITE, true));
-        view.addView(percent, a.wide());
-        bar = new UpdateBar(a);
-        view.addView(bar, a.wide());
-        info = center(a.text("", 14, GRAY, false));
-        view.addView(info, a.wide());
-
-        main = a.button("");
-        main.setTextSize(17);
-        main.setPadding(a.px(16), a.px(16), a.px(16), a.px(16));
-        main.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { onMain(); } });
-        view.addView(main, a.wide());
-
-        pause = a.button(L.s("Szünet", "Pause"));
-        pause.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { togglePause(); } });
-        view.addView(pause, a.wide());
-
-        notesCard = a.card(view);
+        body.addView(status, a.wide());
+        // Mi frissül: a verzió és a „Mi változott” rész a tetején, a letöltés alatta, a gomb lent.
+        notesCard = a.card(body);
         notes = a.text("", 14, WHITE, false);
         notesCard.addView(notes);
         skip = a.button(L.s("Ezt a verziót kihagyom", "Skip this version"));
         skip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { skipRelease(); } });
         notesCard.addView(skip, a.wide());
+        percent = center(a.text("", 44, WHITE, true));
+        body.addView(percent, a.wide());
+        bar = new UpdateBar(a);
+        body.addView(bar, a.wide());
+        info = center(a.text("", 14, GRAY, false));
+        body.addView(info, a.wide());
 
-        view.addView(a.label(L.s("Információ", "Information")), a.wide());
-        infoCard = a.card(view);
+        main = a.button("");
+        main.setTextSize(17);
+        main.setPadding(a.px(16), a.px(16), a.px(16), a.px(16));
+        main.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { onMain(); } });
+        bottom.addView(main, a.wide());
 
-        view.addView(center(a.text(L.s("Megnyitáskor és kb. 5 percenként a háttérben is megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Alvó telefonnál a rendszer ritkíthatja. Adatot nem küld a telefonodról, és nem telepít magától.",
+        pause = a.button(L.s("Szünet", "Pause"));
+        pause.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { togglePause(); } });
+        bottom.addView(pause, a.wide());
+
+        body.addView(a.label(L.s("Információ", "Information")), a.wide());
+        infoCard = a.card(body);
+
+        body.addView(center(a.text(L.s("Megnyitáskor és kb. 5 percenként a háttérben is megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Alvó telefonnál a rendszer ritkíthatja. Adatot nem küld a telefonodról, és nem telepít magától.",
             "Looks for a new version on GitHub when you open the app and about every 5 minutes in the background, and notifies you. The system may do it less often while the phone sleeps. It sends no data from your phone and never installs by itself."), 13, GRAY, false)), a.wide());
 
         refresh();
