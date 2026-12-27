@@ -67,6 +67,16 @@ public final class EntitlementTest {
         check("base64url körbeérés", rt);
         check("hibás karakter kivétel", throwsIAE("ab$c"));
 
+        // lejárat: érvényes tokennél az exp, minden más esetben 0
+        check("érvényes token lejárata", Entitlement.expiry(monthly, now, pub) == now + 1000);
+        check("egyszeri token lejárata", Entitlement.expiry(lifetime, now, pub) == now + 1000);
+        check("lejárt token lejárata 0", Entitlement.expiry(expired, now, pub) == 0);
+        check("idegen kulcs lejárata 0", Entitlement.expiry(monthly, now, otherPub) == 0);
+        check("üres kulcs lejárata 0", Entitlement.expiry(monthly, now, "") == 0);
+        check("null token lejárata 0", Entitlement.expiry(null, now, pub) == 0);
+        check("módosított payload lejárata 0", Entitlement.expiry(forged, now, pub) == 0);
+        check("lejárat és csomag összhangja", (Entitlement.pkg(monthly, now, pub) != null) == (Entitlement.expiry(monthly, now, pub) > now));
+
         System.out.println("EntitlementTest " + ok + "/" + (ok + bad) + " ok");
         if (bad > 0) System.exit(1);
     }

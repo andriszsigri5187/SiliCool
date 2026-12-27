@@ -20,6 +20,18 @@ final class Entitlement {
 
     /** A csomag neve ("monthly" vagy "lifetime"), ha a token érvényes és nem járt le; különben null. */
     static String pkg(String token, long nowSec, String pubKeyB64) {
+        JSONObject o = claims(token, nowSec, pubKeyB64);
+        return o == null ? null : o.optString("pkg", null);
+    }
+
+    /** A token lejárata (Unix másodperc), ha a token érvényes és nem járt le; különben 0. */
+    static long expiry(String token, long nowSec, String pubKeyB64) {
+        JSONObject o = claims(token, nowSec, pubKeyB64);
+        return o == null ? 0 : o.optLong("exp", 0);
+    }
+
+    /** A hitelesített payload, ha a token érvényes, nem járt le és ismert csomag; különben null. */
+    private static JSONObject claims(String token, long nowSec, String pubKeyB64) {
         try {
             if (token == null || pubKeyB64 == null || pubKeyB64.isEmpty()) return null;
             int dot = token.indexOf('.');
@@ -36,7 +48,7 @@ final class Entitlement {
             long exp = o.getLong("exp");
             if (exp <= nowSec) return null;
             if (!"monthly".equals(pkg) && !"lifetime".equals(pkg)) return null;
-            return pkg;
+            return o;
         } catch (Exception e) {
             return null;
         }

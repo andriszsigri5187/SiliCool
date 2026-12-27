@@ -11,19 +11,33 @@ final class Theme {
     /** Sötétebb változat gombokhoz, amin a fehér felirat is jól olvasható. */
     private static final int[] SOLID = {0xFFC92A2A, 0xFF6D3FE0, 0xFF0A78B5, 0xFF0B7F56, 0xFFC2247F, 0xFF8F6A00};
     private static final int[] STYLE = {R.style.App, R.style.App_Purple, R.style.App_Blue, R.style.App_Green, R.style.App_Pink, R.style.App_Yellow};
+    /** Pro-témák (arany, ezüst). Külön tömb és külön mentés, így a coin-vásárolt témák indexe nem változik. */
+    static final int[] PRO_BRIGHT = {0xFFF5C451, 0xFFCBD5E1};
+    private static final int[] PRO_SOLID = {0xFF9A7408, 0xFF475569};
+    private static final int[] PRO_STYLE = {R.style.App_Yellow, R.style.App};
     static int color;
     static boolean gray;
+    /** Igaz, ha van érvényes Pro-licenc. Licenc nélkül a Pro-témák zárva maradnak. */
+    static boolean proOn;
+    /** A választott Pro-téma indexe, vagy -1, ha nincs (vagy nincs licenc). */
+    static int proColor = -1;
 
     static void load(SharedPreferences p) {
         color = Math.max(0, Math.min(BRIGHT.length - 1, p.getInt("themeColor", 0)));
         gray = p.getBoolean("themeGray", false);
+        proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null;
+        proColor = proOn ? p.getInt("themePro", -1) : -1;
+        if (proColor >= PRO_BRIGHT.length) proColor = -1;
+    }
+    static String proName(int i) {
+        return i == 0 ? L.s("Arany", "Gold") : L.s("Ezüst", "Silver");
     }
     static String name(int i) {
         return i == 0 ? L.s("Piros", "Red") : i == 1 ? L.s("Lila", "Purple") : i == 2 ? L.s("Kék", "Blue") : i == 3 ? L.s("Zöld", "Green") : i == 4 ? L.s("Rózsaszín", "Pink") : L.s("Sárga", "Yellow");
     }
-    static int accent() { return BRIGHT[color]; }
-    static int solid() { return SOLID[color]; }
-    static int style() { return STYLE[color]; }
+    static int accent() { return proColor >= 0 ? PRO_BRIGHT[proColor] : BRIGHT[color]; }
+    static int solid() { return proColor >= 0 ? PRO_SOLID[proColor] : SOLID[color]; }
+    static int style() { return proColor >= 0 ? PRO_STYLE[proColor] : STYLE[color]; }
     static int bg(boolean gray) { return gray ? 0xFF1B1D25 : 0xFF000000; }
     static int bg() { return bg(gray); }
 

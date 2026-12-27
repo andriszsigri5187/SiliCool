@@ -37,4 +37,15 @@ final class Trace {
         s.temp.clear(); s.speed.clear();
         for (float[] p : points) { s.temp.add(p[0]); s.speed.add(p[1]); }
     }
+
+    /** A mérési pontok CSV-ben: sorszám, CPU-hőmérséklet (°C), terhelés (%). Hiányzó érték üres cella. */
+    synchronized String csv() { return toCsv(points); }
+
+    static String toCsv(Iterable<float[]> pts) {
+        StringBuilder b = new StringBuilder("index,cpu_temp_c,load_percent\n");
+        int i = 0;
+        for (float[] p : pts) b.append(++i).append(',').append(cell(p[0])).append(',').append(cell(p[1])).append('\n');
+        return b.toString();
+    }
+    private static String cell(float v) { return Float.isNaN(v) ? "" : String.format(Locale.ROOT, "%.1f", v); }
 }

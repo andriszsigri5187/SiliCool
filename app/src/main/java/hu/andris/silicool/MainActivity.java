@@ -422,6 +422,8 @@ public final class MainActivity extends Page implements Controller.Listener {
         intro.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openWizard(); } });
 
 
+        root.addView(label(L.s("Pro", "Pro")));
+        ProCard.build(this, ctl, card(root));
         root.addView(label(L.s("Tesztelői program", "Tester program")));
         Tester.build(this, ctl, card(root), level);
         if (level > Pass.STABLE) {
@@ -511,12 +513,49 @@ public final class MainActivity extends Page implements Controller.Listener {
             r.addView(cell, weight());
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (lock) buyLook(c, Theme.name(c)); else setLook(c, Theme.gray); } });
         }
+        TextView proLbl = text(L.s("Pro-témák", "Pro themes") + (Theme.proOn ? "" : "  🔒"), 12, GRAY, false);
+        parent.addView(proLbl, wide());
+        LinearLayout proRow = row(parent);
+        for (int i = 0; i < Theme.PRO_BRIGHT.length; i++) {
+            final int c = i;
+            final boolean locked = !Theme.proOn;
+            LinearLayout cell = col();
+            cell.setGravity(Gravity.CENTER);
+            Button b = button(locked ? "🔒" : Theme.proColor == i ? "✓" : "");
+            b.setTextColor(0xFF101014);
+            b.setTextSize(18);
+            b.setContentDescription(Theme.proName(i));
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(Theme.PRO_BRIGHT[i]);
+            if (Theme.proColor == i) g.setStroke(px(3), WHITE);
+            b.setBackground(g);
+            b.setMinHeight(0);
+            b.setMinimumHeight(0);
+            b.setPadding(0, 0, 0, 0);
+            cell.addView(b, new LinearLayout.LayoutParams(px(42), px(42)));
+            if (locked) { TextView pro = text("Pro", 12, GRAY, false); pro.setGravity(Gravity.CENTER); cell.addView(pro); }
+            proRow.addView(cell, weight());
+            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked) proLocked(); else setProLook(c); } });
+        }
+    }
+
+    private void setProLook(int i) {
+        if (!Theme.proOn || i == Theme.proColor) return;
+        prefs().edit().putInt("themePro", i).apply();
+        recreate();
+    }
+
+    private void proLocked() {
+        new AlertDialog.Builder(this).setTitle(L.s("Pro-téma", "Pro theme"))
+            .setMessage(L.s("Ez a téma Pro-licenccel érhető el. A Pro-kártyán látod, hogyan szerezhetsz licencet.", "This theme needs a Pro licence. The Pro card shows how to get one."))
+            .setPositiveButton(L.s("Rendben", "OK"), null).show();
     }
 
     private void setLook(int color, boolean gray) {
         if (color == Theme.color && gray == Theme.gray) return;
         if (!CoinStore.of(prefs()).lookOwned(color, gray)) return;
-        prefs().edit().putInt("themeColor", color).putBoolean("themeGray", gray).apply();
+        prefs().edit().putInt("themeColor", color).putBoolean("themeGray", gray).remove("themePro").apply();
         recreate();
     }
 
