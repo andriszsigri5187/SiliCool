@@ -17,6 +17,9 @@ final class Theme {
     private static final int[] PRO_STYLE = {R.style.App_Yellow, R.style.App};
     static int color;
     static boolean gray;
+    /** Titkos színséma: a Rendszerinformáció oldalon hétszeri koppintással. Csak megjelenítés. */
+    static boolean secret;
+    private static final int SECRET_BRIGHT = 0xFF00E5A0, SECRET_SOLID = 0xFF00805A;
     /** Igaz, ha van érvényes Pro-licenc. Licenc nélkül a Pro-témák zárva maradnak. */
     static boolean proOn;
     /** A választott Pro-téma indexe, vagy -1, ha nincs (vagy nincs licenc). */
@@ -25,6 +28,7 @@ final class Theme {
     static void load(SharedPreferences p) {
         color = Math.max(0, Math.min(BRIGHT.length - 1, p.getInt("themeColor", 0)));
         gray = p.getBoolean("themeGray", false);
+        secret = p.getBoolean("secretColor", false);
         proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null;
         proColor = proOn ? p.getInt("themePro", -1) : -1;
         if (proColor >= PRO_BRIGHT.length) proColor = -1;
@@ -35,9 +39,9 @@ final class Theme {
     static String name(int i) {
         return i == 0 ? L.s("Piros", "Red") : i == 1 ? L.s("Lila", "Purple") : i == 2 ? L.s("Kék", "Blue") : i == 3 ? L.s("Zöld", "Green") : i == 4 ? L.s("Rózsaszín", "Pink") : L.s("Sárga", "Yellow");
     }
-    static int accent() { return proColor >= 0 ? PRO_BRIGHT[proColor] : BRIGHT[color]; }
-    static int solid() { return proColor >= 0 ? PRO_SOLID[proColor] : SOLID[color]; }
-    static int style() { return proColor >= 0 ? PRO_STYLE[proColor] : STYLE[color]; }
+    static int accent() { if (secret) return SECRET_BRIGHT; return proColor >= 0 ? PRO_BRIGHT[proColor] : BRIGHT[color]; }
+    static int solid() { if (secret) return SECRET_SOLID; return proColor >= 0 ? PRO_SOLID[proColor] : SOLID[color]; }
+    static int style() { if (secret) return R.style.App_Green; return proColor >= 0 ? PRO_STYLE[proColor] : STYLE[color]; }
     static int bg(boolean gray) { return gray ? 0xFF1B1D25 : 0xFF000000; }
     static int bg() { return bg(gray); }
 

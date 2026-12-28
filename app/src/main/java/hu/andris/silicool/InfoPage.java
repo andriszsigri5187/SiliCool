@@ -3,6 +3,7 @@ package hu.andris.silicool;
 import android.app.ActivityManager;
 import android.content.*;
 import android.os.*;
+import android.view.View;
 import android.widget.*;
 import java.io.*;
 
@@ -21,11 +22,12 @@ public final class InfoPage extends ToolPage {
         if (kind() == SECURITY) security(); else if (kind() == LOGS) logs(); else if (kind() == DIAG) diagnose(); else { system(); live(); }
     }
 
-    private void line(LinearLayout box, String name, String value) {
+    private TextView line(LinearLayout box, String name, String value) {
         box.addView(text(name, 12, GRAY, false));
         TextView v = text(value == null || value.isEmpty() ? L.s("nincs adat", "no data") : value, 16, WHITE, true);
         v.setPadding(0, 0, 0, px(8));
         box.addView(v);
+        return v;
     }
 
     private void live() {
@@ -95,7 +97,18 @@ public final class InfoPage extends ToolPage {
     private void security() {
         LinearLayout a = card(root);
         line(a, L.s("APK aláírása", "APK signature"), Integrity.genuine(this) ? L.s("✓ Hivatalos kiadás", "✓ Official release") : L.s("✗ Nem a hivatalos kulcs", "✗ Not the official key"));
-        line(a, L.s("Verzió", "Version"), UpdateJob.version(this));
+        TextView vt = line(a, L.s("Verzió", "Version"), UpdateJob.version(this));
+        final int[] taps = {0};
+        vt.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            if (++taps[0] < 7) return;
+            taps[0] = 0;
+            SharedPreferences p = getSharedPreferences("cc", 0);
+            boolean on = !p.getBoolean("secretColor", false);
+            p.edit().putBoolean("secretColor", on).apply();
+            Theme.load(p);
+            toast(on ? L.s3("🎨 Titkos színséma bekapcsolva. Az app újraindítása után látszik.", "🎨 Secret colour scheme on. Shows after restarting the app.", "🎨 Esquema secreto activado. Se ve al reiniciar la app.")
+                     : L.s3("Titkos színséma kikapcsolva.", "Secret colour scheme off.", "Esquema secreto desactivado."));
+        } });
         line(a, L.s("Hozzáférés módja", "Access mode"), ctl.shizuku ? "Shizuku" : "Root");
         line(a, L.s("Kapcsolat", "Connection"), !ctl.engine.ready ? L.s("Nincs kapcsolat", "Not connected") : ctl.engine.canWrite() ? L.s("✓ Írás és olvasás", "✓ Read and write") : L.s("Csak olvasás", "Read only"));
         line(a, L.s("Gyári hővédelem", "Factory heat protection"), L.s("Az app nem nyúl hozzá", "The app does not touch it"));
