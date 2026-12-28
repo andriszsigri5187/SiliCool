@@ -131,6 +131,7 @@ final class Controller {
         turbo.protectedApps = protectedApps();
         turbo.enabled = prefs.getBoolean("turbo", false);
         turbo.autoRest = prefs.getBoolean("auto", false);
+        turbo.loadOn = prefs.getBoolean("autoLoad", false);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_POWER_CONNECTED);
@@ -177,6 +178,14 @@ final class Controller {
         return b != null && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
+    /** Terhelés-alapú automatikus profil be- és kikapcsolása. */
+    void setAutoLoad(final boolean on) {
+        prefs.edit().putBoolean("autoLoad", on).apply();
+        turbo.loadHold = false;
+        turbo.loadOn = on;
+        submit(new Job() { @Override public String run() throws Exception { if (!on) turbo.stopLoad(); return null; } });
+    }
+
     private void cycle() throws RootShell.ShellException {
         if (visible || engine.desired != null) engine.tick();
         if (visible) charge.read();
@@ -189,6 +198,7 @@ final class Controller {
             if (engine.apply(engine.profile(Engine.DAILY)) == null) saveProfile(Engine.DAILY);
         }
         turbo.poll(visible ? app.getPackageName() : on && turbo.enabled ? turbo.foreground() : "", on, plugged());
+        turbo.pollLoad(on);
         saveTurboState();
     }
 
@@ -289,6 +299,7 @@ final class Controller {
         submit(new Job() { @Override public String run() throws Exception {
             turbo.endRest();
             turbo.picked();
+            turbo.holdLoad();
             if (turbo.active) turbo.leave();
             saveTurboState();
             if (p == Engine.BALANCED) {

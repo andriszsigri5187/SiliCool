@@ -55,6 +55,26 @@ public final class FeatureTest {
         check(Updater.newest(list, "2.0", Pass.BETA).version.equals("3.1"), "BETA csatorna");
         check(Updater.newest(list, "2.0", Pass.DEV).version.equals("3.2"), "PRE-BETA csatorna");
 
+        long t0 = 1000000L;
+        check(new AutoLoad().step(10, false, t0) == Engine.REST, "automata: alapból Hűvös");
+        AutoLoad up14 = new AutoLoad();
+        up14.step(85, false, t0);
+        check(up14.step(85, false, t0 + 14000) == Engine.REST, "automata: 14 mp magas terhelés még nem vált");
+        AutoLoad up15 = new AutoLoad();
+        up15.step(85, false, t0);
+        check(up15.step(85, false, t0 + 15000) == Engine.MEDIUM, "automata: 15 mp magas terhelés Közepesre vált");
+        AutoLoad hot = new AutoLoad();
+        hot.step(90, true, t0);
+        check(hot.step(90, true, t0 + 60000) == Engine.REST, "automata: forró chip mellett nem lép feljebb");
+        AutoLoad band = new AutoLoad();
+        band.step(85, false, t0);
+        check(band.step(85, false, t0 + 15000) == Engine.MEDIUM, "automata: Közepesre váltott");
+        check(band.step(55, false, t0 + 200000) == Engine.MEDIUM, "automata: középső sávban marad");
+        check(band.step(10, false, t0 + 200000) == Engine.MEDIUM, "automata: alacsony terhelés indul");
+        check(band.step(10, false, t0 + 200000 + 59000) == Engine.MEDIUM, "automata: 59 mp alacsony után még Közepes");
+        check(band.step(10, false, t0 + 200000 + 60000) == Engine.REST, "automata: 60 mp alacsony után visszaáll Hűvösre");
+        check(new AutoLoad().step(-1, false, t0 + 999999) == Engine.REST, "automata: adat nélkül marad");
+
         Trace t = new Trace();
         t.file = new File(d, "oplog.txt");
         Engine e = new Engine(null, "");

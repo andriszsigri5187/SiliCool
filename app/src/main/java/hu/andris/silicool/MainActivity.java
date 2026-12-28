@@ -685,6 +685,9 @@ public final class MainActivity extends Page implements Controller.Listener {
     }
 
     private void buildProfiles(LinearLayout root) {
+        final Ui4.Row[] lr = new Ui4.Row[1];
+        lr[0] = Ui4.row(this, root, R.drawable.i4_balance, L.s("Automatikus terhelés-profil", "Automatic load profile"), L.s("Hűvös alapból, terhelésre Közepes", "Cool by default, Medium under load"), new Runnable() { @Override public void run() { boolean on = !prefs().getBoolean("autoLoad", false); ctl.setAutoLoad(on); Ui4.toggle(MainActivity.this, lr[0], on); } });
+        Ui4.toggle(this, lr[0], prefs().getBoolean("autoLoad", false));
         root.addView(profileLabel = label(L.s("Profil kézzel", "Manual profile")));
         int[] order = {Engine.DAILY, Engine.GAMING, Engine.ECO, Engine.REST, Engine.BALANCED, Engine.CUSTOM};
         int[] icons = {R.drawable.i4_sun, R.drawable.i4_game, R.drawable.i4_eco, R.drawable.i4_plug, R.drawable.i4_balance, R.drawable.i4_profiles};

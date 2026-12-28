@@ -103,6 +103,56 @@ final class Turbo {
         if (!active) status = games.isEmpty() ? L.s("Válassz legalább egy játékot", "Select at least one game") : L.s("Figyelek, játékra várok", "Watching, waiting for a game");
     }
 
+    /** Terhelés-alapú automatikus profil. Játék nélkül, a kijelző bekapcsolt állapotában működik. */
+    boolean loadOn;
+    final AutoLoad auto = new AutoLoad();
+    private boolean loadSet, loadHad;
+    private int loadMode = -1;
+    /** Kézi profil után igaz: az automatika szünetel, amíg a kapcsolót újra be nem kapcsolják. */
+    volatile boolean loadHold;
+    private Map<String, Engine.Limit> loadBase;
+    volatile String loadStatus = "";
+
+    void pollLoad(boolean screenOn) throws RootShell.ShellException {
+        if (!loadOn || loadHold || active || resting || !screenOn || !e.ready) { loadSet = false; return; }
+        int load = -1;
+        for (Engine.Domain d : e.domains) if (!d.gpu) load = Math.max(load, d.usage);
+        boolean hot = e.throttled || e.hottest() >= e.threshold;
+        int want = auto.step(load, hot, System.currentTimeMillis());
+        if (!e.canWrite()) { loadStatus = L.s("A magokat csak roottal tudom állítani", "Clocks need root to change"); return; }
+        if (!loadSet || want != loadMode) {
+            if (!loadHad) { loadBase = e.desired; loadHad = true; }
+            loadMode = want;
+            loadSet = e.apply(e.profile(want)) == null;
+        }
+        loadStatus = (want == Engine.MEDIUM ? L.s("Automatikus: Közepes", "Auto: Medium") : L.s("Automatikus: Hűvös", "Auto: Cool")) + (load >= 0 ? " · " + load + "%" : "");
+    }
+
+    /** Kézi profilválasztáskor az automatika félreáll; a kézzel választott beállítás marad. */
+    void holdLoad() {
+        if (!loadOn) return;
+        loadHold = true;
+        loadSet = false;
+        loadHad = false;
+        loadBase = null;
+        loadMode = -1;
+        auto.reset();
+        loadStatus = L.s("Kézi profil él, az automatika szünetel", "Manual profile is active, auto is paused");
+    }
+
+    /** Kikapcsoláskor visszaáll az előző beállítás. */
+    void stopLoad() throws RootShell.ShellException {
+        auto.reset();
+        loadSet = false;
+        loadMode = -1;
+        if (loadHad) {
+            if (e.canWrite()) { if (loadBase == null) e.restore(); else e.resume(loadBase); }
+            loadHad = false;
+            loadBase = null;
+        }
+        loadStatus = "";
+    }
+
     void leave() throws RootShell.ShellException {
         setBoost(false);
         if (active) { if (base == null) e.restore(); else e.resume(base); }
