@@ -600,7 +600,10 @@ public final class MainActivity extends Page implements Controller.Listener {
         top.setPadding(px(10), px(12), px(14), px(6));
         Button back = button(L.s("‹ Vissza", "‹ Back"));
         back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { closeUpdateWindow(); } });
-        top.addView(back);
+        back.setPadding(px(14), 0, px(14), 0);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, px(44));
+        bp.rightMargin = px(14);
+        top.addView(back, bp);
         top.addView(text(L.s("Frissítés", "Update"), 20, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
         wrap.addView(top, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(channelBar(), new LinearLayout.LayoutParams(-1, -2));
@@ -773,7 +776,7 @@ public final class MainActivity extends Page implements Controller.Listener {
     private static final int PICK_BACKUP = 41;
 
     private void backup() {
-        try { Toast.makeText(this, Downloads.save(this, "silicool-mentes", ".json", "application/json", LocalBackup.export(ctl.snapshot())), Toast.LENGTH_LONG).show(); }
+        try { Toast.makeText(this, Downloads.save(this, "silicool-mentes", ".json", "application/json", LocalBackup.export(ctl.snapshot(), prefs().getAll())), Toast.LENGTH_LONG).show(); }
         catch (Exception e) { Toast.makeText(this, L.s("Nem sikerült menteni: ", "Could not save: ") + e.getMessage(), Toast.LENGTH_LONG).show(); }
     }
 
@@ -790,11 +793,25 @@ public final class MainActivity extends Page implements Controller.Listener {
             byte[] buf = new byte[4096];
             for (int n; (n = in.read(buf)) > 0 && b.size() < 200000; ) b.write(buf, 0, n);
             final String merged = LocalBackup.merge(b.toString("UTF-8"), ctl.snapshot());
+            final java.util.Map<String, Object> extra = LocalBackup.extras(b.toString("UTF-8"));
             dialog(L.s3("Visszaállítás", "Restore", "Restaurar"), L.s3("A mostani beállításaid felülíródnak a fájlban lévőkkel.", "Your current settings will be replaced with the ones in the file.", "Tus ajustes actuales se sustituirán por los del archivo."),
-                    L.s3("Visszaállítom", "Restore", "Restaurar"), new Runnable() { @Override public void run() { ctl.restore(merged); recreate(); } });
+                    L.s3("Visszaállítom", "Restore", "Restaurar"), new Runnable() { @Override public void run() { ctl.restore(merged); applyExtras(extra); recreate(); } });
         } catch (Exception e) {
             Toast.makeText(this, L.s3("Ez nem SiliCool mentés", "This is not a SiliCool backup", "No es una copia de SiliCool"), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void applyExtras(java.util.Map<String, Object> x) {
+        if (x == null) return;
+        SharedPreferences.Editor e = prefs().edit();
+        if (!x.containsKey("themePro")) e.remove("themePro");
+        for (java.util.Map.Entry<String, Object> v : x.entrySet()) {
+            Object o = v.getValue();
+            if (o instanceof Boolean) e.putBoolean(v.getKey(), (Boolean) o);
+            else if (o instanceof Integer) e.putInt(v.getKey(), (Integer) o);
+            else { java.util.Set<String> s = new java.util.HashSet<String>(); for (Object i : (java.util.Set<?>) o) s.add((String) i); e.putStringSet(v.getKey(), s); }
+        }
+        e.putLong("updLast", 0).apply();
     }
 
     private int channel() { return Math.max(Pass.STABLE, Math.min(level, prefs().getInt("channel", level))); }

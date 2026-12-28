@@ -52,7 +52,9 @@ public final class UpdateJob extends JobService {
         try { latest = Updater.latest(Updater.get(Updater.LATEST)); }
         catch (java.io.IOException e) { if (!String.valueOf(e.getMessage()).startsWith("HTTP")) throw e; }
         prefs.edit().putLong("updProbe", now).apply();
-        if (!Updater.needApi(latest, current, prefs.getString("updNoted", ""), prefs.getString("updSkip", ""), prefs.getString("updMiss", ""), now - prefs.getLong("updMissAt", 0), now - prefs.getLong("updApi", 0))) return;
+        // a „-dev” kiadás nem feltétlenül írja át a latest.txt-t: PRE-BETA-n félóránként a listát is megnézi
+        boolean dev = level >= Pass.DEV && now - prefs.getLong("updApi", 0) >= 30 * 60000L;
+        if (!dev && !Updater.needApi(latest, current, prefs.getString("updNoted", ""), prefs.getString("updSkip", ""), prefs.getString("updMiss", ""), now - prefs.getLong("updMissAt", 0), now - prefs.getLong("updApi", 0))) return;
         prefs.edit().putString("updMiss", latest).putLong("updMissAt", now).apply(); // hiba esetén se kérdezgesse 5 percenként
         Updater.Release r = Updater.check(current, level);
         prefs.edit().putLong("updApi", now).putLong("updLast", r == null ? now : 0).apply(); // ha van új, megnyitáskor rögtön jöjjön az ablak

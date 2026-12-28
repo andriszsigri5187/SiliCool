@@ -42,6 +42,19 @@ public final class FeatureTest {
         try { LocalBackup.merge("{\"x\":1}", here); } catch (org.json.JSONException e) { threw = true; }
         check(threw, "idegen fájlt elutasít");
 
+        java.util.Map<String, Object> all = new java.util.HashMap<String, Object>();
+        all.put("drawer", new java.util.HashSet<String>(java.util.Arrays.asList("a.b"))); all.put("tile", 2); all.put("updSilent", true); all.put("proToken", "titok");
+        String full = LocalBackup.export(here, all);
+        java.util.Map<String, Object> x = LocalBackup.extras(full);
+        check(x.size() == 3 && x.get("tile").equals(2) && ((java.util.Set<?>) x.get("drawer")).contains("a.b") && !full.contains("titok"), "mentés: kiegészítő beállítások, titok nélkül");
+        check(!LocalBackup.merge(full, here).contains("extra") && LocalBackup.extras(file) == null, "régi mentés is jó");
+
+        String u = "https://github.com/andriszsigri5187/SiliCool-releases/releases/tag/";
+        String list = "[{\"tag_name\":\"v3.0\",\"html_url\":\"" + u + "v3.0\"},{\"tag_name\":\"v3.1\",\"prerelease\":true,\"html_url\":\"" + u + "v3.1\"},{\"tag_name\":\"v3.2-dev\",\"prerelease\":true,\"html_url\":\"" + u + "v3.2-dev\"}]";
+        check(Updater.newest(list, "2.0", Pass.STABLE).version.equals("3.0"), "STABLE csatorna");
+        check(Updater.newest(list, "2.0", Pass.BETA).version.equals("3.1"), "BETA csatorna");
+        check(Updater.newest(list, "2.0", Pass.DEV).version.equals("3.2"), "PRE-BETA csatorna");
+
         Trace t = new Trace();
         t.file = new File(d, "oplog.txt");
         Engine e = new Engine(null, "");

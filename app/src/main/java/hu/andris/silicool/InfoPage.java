@@ -18,7 +18,7 @@ public final class InfoPage extends ToolPage {
     @Override int icon() { return R.drawable.tool_monitor; }
 
     @Override void fill() {
-        if (kind() == SECURITY) security(); else if (kind() == LOGS) logs(); else if (kind() == DIAG) diagnose(); else system();
+        if (kind() == SECURITY) security(); else if (kind() == LOGS) logs(); else if (kind() == DIAG) diagnose(); else { system(); live(); }
     }
 
     private void line(LinearLayout box, String name, String value) {
@@ -27,6 +27,31 @@ public final class InfoPage extends ToolPage {
         v.setPadding(0, 0, 0, px(8));
         box.addView(v);
     }
+
+    private void live() {
+        card(root).addView(out = text(L.s3("Root, SELinux és élő órajelek: nyomd meg a gombot.", "Root, SELinux and live clocks: press the button.", "Root, SELinux y frecuencias: pulsa el botón."), 13, WHITE, false));
+        out.setTextIsSelectable(true);
+        add(root, L.s3("Élő CPU/GPU és root adatok", "Live CPU/GPU and root info", "CPU/GPU en vivo y root"), true, new Runnable() { @Override public void run() {
+            busy = true;
+            go(new Work<String>() { @Override public String run(RootShell sh) throws Exception {
+                sh.open();
+                StringBuilder b = new StringBuilder();
+                b.append(L.s3("Hozzáférés: ", "Access: ", "Acceso: ")).append(sh.uid == 0 ? "root" : sh.uid == 2000 ? "Shizuku / ADB" : L.s3("nincs", "none", "ninguno"));
+                b.append("\nsu: ").append(orDash(sh.run("su -v 2>/dev/null", 5000)));
+                b.append("\nSELinux: ").append(orDash(sh.run("getenforce 2>/dev/null", 5000)));
+                Engine e = new Engine(sh, "");
+                e.discover();
+                e.read();
+                for (Engine.Domain d : e.domains)
+                    b.append("\n\n").append(d.title).append("\n").append(mhz(d, d.cur)).append("  (").append(mhz(d, d.min)).append(" – ").append(mhz(d, d.max)).append(")")
+                     .append(d.governor.isEmpty() ? "" : "\ngovernor: " + d.governor);
+                return b.toString();
+            } }, shown(), shown());
+        } });
+    }
+
+    private static String orDash(java.util.List<String> l) { return l.isEmpty() || l.get(0).trim().isEmpty() ? "–" : l.get(0).trim(); }
+    private static String mhz(Engine.Domain d, long v) { return v < 0 || d.div <= 0 ? "–" : v / d.div + " MHz"; }
 
     private void system() {
         Device d = Device.get();
