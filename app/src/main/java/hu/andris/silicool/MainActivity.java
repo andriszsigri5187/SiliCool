@@ -250,29 +250,13 @@ public final class MainActivity extends Page implements Controller.Listener {
                 if (out) { Toast.makeText(MainActivity.this, L.s("A tesztelői kódod már nem érvényes, visszaálltál a stabil szintre", "Your tester code is no longer valid, you are back on the stable level"), Toast.LENGTH_LONG).show(); recreate(); return; }
                 if (done) prefs().edit().putLong("updLast", found == null ? System.currentTimeMillis() : 0).apply(); // amíg van új verzió, minden nyitáskor szól
                 if (done) upd.onChecked(found, manual);
-                if (found != null && (manual || !found.version.equals(prefs().getString("updSkip", "")))) popup(found, manual);
+                if (found != null && !found.version.equals(prefs().getString("updSkip", ""))) updateBadge(true); // nincs felugró ablak: csak a csengő jelzi, az Update Center-ben lehet frissíteni
                 else if (manual) Toast.makeText(MainActivity.this, done ? L.s("Ez a legújabb verzió: ", "You have the latest version: ") + version()
                     : Updater.failText(why), Toast.LENGTH_LONG).show();
             } });
         } }.start();
     }
 
-    private static String popped = ""; // egy megnyitás alatt egyszer ugrik fel, utána a kártya marad
-    /** Felugró ablak a változásokkal. */
-    void popup(final Updater.Release r, boolean always) {
-        boolean tapped = getIntent().getBooleanExtra("update", false);
-        getIntent().removeExtra("update");
-        UpdateJob.clear(this);
-        prefs().edit().putString("updNoted", r.version).apply(); // amit itt láttál, arról értesítés már nem kell
-        if (wizard != null || !always && !tapped && r.version.equals(popped)) return;
-        popped = r.version;
-        String n = Updater.notes(r.notes, L.code());
-        new AlertDialog.Builder(this).setTitle(L.s("Új frissítés: ", "Update available: ") + r.version)
-            .setMessage(L.s("Nálad most: ", "You have: ") + version() + "\n" + L.s("Készülék: ", "Device: ") + Device.get().phone + ", " + Device.get().chip + (n.isEmpty() ? "" : "\n\n" + L.s("Mi változott:", "What changed:") + "\n" + n))
-            .setPositiveButton(L.s("Megnyitom a frissítést", "Open the update"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { openUpdateWindow(); } })
-            .setNegativeButton(L.s("Később", "Later"), null)
-            .setNeutralButton(L.s("Kihagyom", "Skip"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { prefs().edit().putString("updSkip", r.version).apply(); upd.clearRelease(); } }).show();
-    }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);

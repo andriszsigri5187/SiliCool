@@ -83,23 +83,20 @@ final class Updater {
     }
 
     /**
-     * Stabil: kész kiadás (amíg egy sincs, addig a béta). Béta: az előzetes kiadás is. Fejlesztői: a „-dev” végű is.
-     * A régebbi appok a „-dev” címkét nem ismerik fel, így arról nem szólnak.
+     * Csatornánként külön: STABLE csak a kész kiadásokat, BETA csak a béta kiadásokat, PRE-BETA csak a „-dev” végűeket kapja.
+     * Egyik csatorna sem kap a másik kiadásaiból. A béta: a „.BETA” végű vagy előzetesként jelölt kiadás.
      */
     static Release newest(String json, String current, int level) throws JSONException {
         JSONArray a = new JSONArray(json);
-        boolean stable = false;
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject o = a.getJSONObject(i);
-            stable |= !o.optBoolean("draft") && !o.optBoolean("prerelease") && o.optString("tag_name", "").matches("[vV]?" + VER);
-        }
+        String want = level >= Pass.DEV ? "dev" : level >= Pass.BETA ? "beta" : "stable";
         Release best = null;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.getJSONObject(i);
             String v = o.optString("tag_name", "").replaceFirst("^[vV]", ""), url = o.optString("html_url", "");
             boolean dev = v.endsWith("-dev");
             if (dev) v = v.substring(0, v.length() - 4);
-            if (dev ? level < Pass.DEV : level < Pass.BETA && stable && o.optBoolean("prerelease")) continue;
+            String kind = dev ? "dev" : v.endsWith(".BETA") || o.optBoolean("prerelease") ? "beta" : "stable";
+            if (!kind.equals(want)) continue;
             if (o.optBoolean("draft") || !v.matches(VER) || !url.matches("https://github\\.com/[A-Za-z0-9-]+/SiliCool(-releases)?/releases/.*")) continue;
             if (compare(v, best == null ? current : best.version) > 0) best = new Release(v, o.isNull("body") ? "" : o.optString("body", ""), url, apkUrl(o.optJSONArray("assets"), v));
         }

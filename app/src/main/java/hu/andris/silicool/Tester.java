@@ -126,7 +126,7 @@ final class Tester {
                 a.runOnUiThread(new Runnable() { @Override public void run() {
                     if (a.isFinishing()) return;
                     if (x == null) { Toast.makeText(a, Updater.failText(why), Toast.LENGTH_LONG).show(); return; }
-                    a.popup(x, true);
+                    a.updateBadge(true);
                     if (!UpdateJob.show(a, x)) Toast.makeText(a, L.s("A telefon nem engedi az értesítést. Beállítások → Értesítések → SiliCool", "Notifications are blocked. Settings → Notifications → SiliCool"), Toast.LENGTH_LONG).show();
                 } });
             } }.start();

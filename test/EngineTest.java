@@ -207,7 +207,7 @@ public class EngineTest {
         String bt = "{'tag_name':'v2.0.1','prerelease':true,'html_url':'" + base + "a'}", dv = "{'tag_name':'v2.0.2-dev','prerelease':true,'html_url':'" + base + "b'}", st = "{'tag_name':'v1.9','prerelease':false,'html_url':'" + base + "c'}";
         String all3 = ("[" + dv + "," + bt + "," + st + "]").replace('\'', '"'), noStable = ("[" + dv + "," + bt + "]").replace('\'', '"');
         ok(Updater.newest(all3, "1.0", 0).version.equals("1.9") && Updater.newest(all3, "1.0", 1).version.equals("2.0.1") && Updater.newest(all3, "1.0", 2).version.equals("2.0.2"), "frissítés szintenként");
-        ok(Updater.newest(noStable, "1.0", 0).version.equals("2.0.1"), "amíg nincs stabil, mindenki a bétát kapja, a fejlesztőit nem");
+        ok(Updater.newest(noStable, "1.0", 0) == null && Updater.newest(noStable, "1.0", 1).version.equals("2.0.1") && Updater.newest(noStable, "1.0", 2).version.equals("2.0.2"), "csatornák külön: a STABLE nem kap bétát, a BETA nem kap fejlesztőit");
         String code = Pass.create(Pass.DEV), h1 = Pass.hash(code), lst = "# x\n" + Pass.hash(Pass.create(Pass.BETA)) + "\r\n" + h1 + "\n";
         ok(code.matches("DEV(-[A-HJ-NP-Z2-9]{4}){3}") && !code.equals(Pass.create(Pass.DEV)) && Pass.clean("szia, a kódod: " + code.toLowerCase().replace('-', ' ') + " !").equals(code) && Pass.level(code) == Pass.DEV, "véletlen kód, kisbetűvel és szóközzel is jó: " + code);
         ok(Pass.listed(lst, h1) && !Pass.listed(lst, Pass.hash(code.replace("DEV-", "BETA-"))) && !Pass.listed(lst, "") && !Pass.listed(lst, "# x") && Pass.clean("DEV-0000-1111-IIII").isEmpty(), "csak a listán lévő kód jó, másik szinthez nem");
