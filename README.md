@@ -8,6 +8,11 @@ Keeps your Android phone's chip cool: per-game CPU/GPU limits, automatic profile
 > **Beta.** Tested on one phone so far: Xiaomi 17T (Dimensity 8500 Ultra, HyperOS 4, Android 17) with Magisk root.
 > Other phones may work only partly. Use at your own risk.
 
+
+## Build
+
+See [BUILD.md](BUILD.md) for building and signing, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+
 ## Features
 
 | | Root | Shizuku |
