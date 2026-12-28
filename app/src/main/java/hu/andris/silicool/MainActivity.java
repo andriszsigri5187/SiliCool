@@ -50,6 +50,8 @@ public final class MainActivity extends Page implements Controller.Listener {
     private LinearLayout profilePage;
     // oldalak: az első öt az alsó menüsor, a többi a kezdőlapról és az Eszközökből nyílik
     private static final int HOME = 0, CONTROL = 1, MODULES = 2, TOOLS = 3, PROFILES = 4, GAMING = 5, SETTINGS = 6, TEST = 7, TUNE = 8, UPDATE = 9, PROFILE = 10;
+    private LinearLayout npuBox;
+    private TextView npuText;
     private LinearLayout homePage, controlPage, toolsPage, profilesPage, gamingPage, tunePage, subHead, cpuBox, gpuBox, thermalBox;
     private TextView subTitle, cpuStat, gpuStat, batStat, ramStat, legend, badge;
     private Ui4.Ring ring;
@@ -150,7 +152,7 @@ public final class MainActivity extends Page implements Controller.Listener {
             nav[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (t == UPDATE) openUpdateWindow(); else tab(t); } });
         }
         root.addView(controlPage = col());
-        segs = segmented(controlPage, new String[]{"CPU", "GPU", L.s("Hőmérséklet", "Thermal")}, seg, new Pick() { @Override public void pick(int i) { seg = i; showSeg(); } });
+        segs = segmented(controlPage, new String[]{"CPU", "GPU", L.s("Hőmérséklet", "Thermal"), "NPU / AI"}, seg, new Pick() { @Override public void pick(int i) { seg = i; showSeg(); } });
         head = card(controlPage);
         head.addView(state = text("", 15, WHITE, true));
         head.addView(temps = text("", 15, GRAY, false));
@@ -169,6 +171,14 @@ public final class MainActivity extends Page implements Controller.Listener {
         cards.addView(cpuBox = col());
         cards.addView(gpuBox = col());
         controlPage.addView(thermalBox = col());
+        controlPage.addView(npuBox = col());
+        LinearLayout nb = card(npuBox);
+        nb.addView(npuText = text("", 13, GRAY, false));
+        npuText.setTextIsSelectable(true);
+        Button again = button(L.s("Újraolvasás", "Read again"));
+        paint(again, false);
+        npuBox.addView(again, wide());
+        again.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { readNpu(); } });
         root.addView(page1 = col()); // rejtett gyűjtő, a régi elemeknek
         root.addView(profilesPage = col());
         root.addView(gamingPage = col());
@@ -859,7 +869,20 @@ public final class MainActivity extends Page implements Controller.Listener {
         Ui4.row(this, page, R.drawable.i4_bell, L.s("Frissítés", "Update"), L.s("Új verzió keresése", "Check for a new version"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
     }
 
+    /** Az NPU-adatok háttérben olvasódnak, nem blokkolják a felületet. */
+    private void readNpu() {
+        npuText.setText(L.s("Olvasom…", "Reading…"));
+        new Thread("npu") { @Override public void run() {
+            String r;
+            try { r = Npu.report(ctl.engine.sh); } catch (Exception e) { r = L.s("Nem sikerült olvasni: ", "Could not read: ") + e.getMessage(); }
+            final String out = r;
+            runOnUiThread(new Runnable() { @Override public void run() { npuText.setText(out); } });
+        } }.start();
+    }
+
     private void showSeg() {
+        npuBox.setVisibility(seg == 3 ? View.VISIBLE : View.GONE);
+        if (seg == 3) readNpu();
         head.setVisibility(seg == 2 ? View.VISIBLE : View.GONE);
         thermalBox.setVisibility(seg == 2 ? View.VISIBLE : View.GONE);
         cpuBox.setVisibility(seg == 0 ? View.VISIBLE : View.GONE);
