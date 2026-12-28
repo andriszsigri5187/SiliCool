@@ -21,7 +21,7 @@ final class UpdatePage {
     final LinearLayout view;
     private final MainActivity a;
     private final Controller ctl;
-    private final TextView status, percent, info, notes;
+    private final TextView status, percent, info, notes, fixes, meta;
     private final UpdateBar bar;
     private final Button main, pause, skip;
     private final LinearLayout notesCard, infoCard;
@@ -54,10 +54,14 @@ final class UpdatePage {
         body.addView(center(a.text(Device.get().phone + " · " + Device.get().chip, 14, GRAY, false)), a.wide());
         status = center(a.text("", 17, Theme.accent(), true));
         body.addView(status, a.wide());
+        meta = center(a.text("", 14, GRAY, false));
+        body.addView(meta, a.wide());
         // Mi frissül: a verzió és a „Mi változott” rész a tetején, a letöltés alatta, a gomb lent.
         notesCard = a.card(body);
         notes = a.text("", 14, WHITE, false);
         notesCard.addView(notes);
+        fixes = a.text("", 14, WHITE, false);
+        notesCard.addView(fixes);
         skip = a.button(L.s("Ezt a verziót kihagyom", "Skip this version"));
         skip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { skipRelease(); } });
         notesCard.addView(skip, a.wide());
@@ -122,8 +126,14 @@ final class UpdatePage {
             status.setText(L.s("Új verzió érhető el: ", "New version available: ") + release.version);
             main.setText(L.s("Letöltés és telepítés", "Download and install"));
             String n = Updater.notes(release.notes, L.code());
-            notes.setText(n.isEmpty() ? "" : L.s("Mi változott:", "What changed:") + "\n" + n);
+            String[] parts = Updater.split(n);
+            notes.setText(parts[0].isEmpty() ? "" : L.s("Újdonságok:", "New:") + "\n" + parts[0]);
+            fixes.setText(parts[1].isEmpty() ? "" : "\n" + L.s("Hibajavítások:", "Fixes:") + "\n" + parts[1]);
+            meta.setText((release.date.isEmpty() ? "" : L.s("Dátum: ", "Date: ") + release.date + "  ·  ")
+                + (release.size > 0 ? L.s("Méret: ", "Size: ") + UpdatePolicy.mb(release.size) + "  ·  " : "")
+                + L.s("Csatorna: ", "Channel: ") + chName());
         } else {
+            meta.setText(L.s("Csatorna: ", "Channel: ") + chName());
             status.setText(L.s("Naprakész", "Up to date"));
             main.setText(L.s("Frissítések keresése", "Check for updates"));
         }
@@ -131,6 +141,9 @@ final class UpdatePage {
         a.updateBadge(release != null);
         buildInfo();
     }
+
+    /** Az aktív csatorna neve, a MainActivity szerint. */
+    private String chName() { int c = a.channel(); return c >= Pass.DEV ? "PRE-BETA" : c >= Pass.BETA ? "BETA" : "STABLE"; }
 
     private void onMain() {
         if (downloading) return;

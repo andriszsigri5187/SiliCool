@@ -817,7 +817,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         e.putLong("updLast", 0).apply();
     }
 
-    private int channel() { return Math.max(Pass.STABLE, Math.min(level, prefs().getInt("channel", level))); }
+    int channel() { return Math.max(Pass.STABLE, Math.min(level, prefs().getInt("channel", level))); }
 
     /** STABLE mindenkinek; BETA és PRE-BETA csak a hozzá tartozó tesztelői szinttel. */
     private View channelBar() {

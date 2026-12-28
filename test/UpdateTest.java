@@ -58,6 +58,9 @@ public final class UpdateTest {
         check("méret: 0", "0.0 MB".equals(UpdatePolicy.mb(0)));
         check("sebesség: 2 MB/s", "2.0 MB/s".equals(UpdatePolicy.speed(2 * 1048576)));
 
+        String[] sp = Updater.split("• Új gomb\n• Javítás: összeomlás indulásnál\n• Hiba a naplóban javítva\n• Nagyobb ikon");
+        check("változás: a javítás külön szakasz", sp[1].equals("• Javítás: összeomlás indulásnál\n• Hiba a naplóban javítva") && sp[0].equals("• Új gomb\n• Nagyobb ikon"));
+        check("változás: fix/bug szó is javítás", Updater.split("• Fix: kamera\n• Bug: fagyás")[1].split("\n").length == 2);
         System.out.println("UpdateTest " + ok + "/" + (ok + bad) + " ok");
         if (bad > 0) System.exit(1);
     }

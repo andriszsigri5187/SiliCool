@@ -56,6 +56,9 @@ final class Updater {
 
     static final class Release {
         final String version, notes, url, apk;
+        /** Kiadás dátuma (ÉÉÉÉ-HH-NN) és az APK mérete bájtban; ha nem ismert, üres, illetve 0. */
+        String date = "";
+        long size;
         Release(String version, String notes, String url) { this(version, notes, url, ""); }
         /** apk: a telepíthető APK közvetlen címe a GitHubról, vagy üres, ha nincs ilyen. */
         Release(String version, String notes, String url, String apk) { this.version = version; this.notes = notes; this.url = url; this.apk = apk; }
@@ -98,9 +101,35 @@ final class Updater {
             String kind = dev ? "dev" : v.endsWith(".BETA") || o.optBoolean("prerelease") ? "beta" : "stable";
             if (!kind.equals(want)) continue;
             if (o.optBoolean("draft") || !v.matches(VER) || !url.matches("https://github\\.com/[A-Za-z0-9-]+/SiliCool(-releases)?/releases/.*")) continue;
-            if (compare(v, best == null ? current : best.version) > 0) best = new Release(v, o.isNull("body") ? "" : o.optString("body", ""), url, apkUrl(o.optJSONArray("assets"), v));
+            if (compare(v, best == null ? current : best.version) > 0) {
+                best = new Release(v, o.isNull("body") ? "" : o.optString("body", ""), url, apkUrl(o.optJSONArray("assets"), v));
+                String d = o.optString("published_at", "");
+                best.date = d.length() >= 10 ? d.substring(0, 10) : "";
+                best.size = apkSize(o.optJSONArray("assets"), v);
+            }
         }
         return best;
+    }
+
+    /** Az APK mérete, ha a kiadásban van ilyen nevű fájl; egyébként 0. */
+    static long apkSize(JSONArray assets, String v) {
+        if (assets == null) return 0;
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject a = assets.optJSONObject(i);
+            if (a != null && ("SiliCool-" + v + ".apk").equals(a.optString("name", ""))) return Math.max(0, a.optLong("size", 0));
+        }
+        return 0;
+    }
+
+    /** A változásokat két részre bontja: {újdonságok, hibajavítások}. A hibajavítás a „Javítás”, „Hiba”, „Fix” vagy „Bug” szavú sor. */
+    static String[] split(String notes) {
+        StringBuilder news = new StringBuilder(), fixes = new StringBuilder();
+        for (String l : notes.split("\n")) {
+            if (l.trim().isEmpty()) continue;
+            if (l.matches("(?i)^\\s*(•\\s*)?(hibajavítás|javítás|hiba|fix|bug)\\b.*")) fixes.append(l).append("\n");
+            else news.append(l).append("\n");
+        }
+        return new String[]{news.toString().trim(), fixes.toString().trim()};
     }
 
     /** A kiadás APK-jának címe, de csak a mi tárolónkból, és csak SiliCool-<verzió>.apk néven; egyébként üres. */
