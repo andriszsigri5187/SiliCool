@@ -46,9 +46,10 @@ public final class MainActivity extends Page implements Controller.Listener {
     private boolean pendingUpdate;
     private boolean checking;
     private StressPage stress;
-    private final Button[] nav = new Button[5];
+    private final Button[] nav = new Button[6];
+    private LinearLayout profilePage;
     // oldalak: az első öt az alsó menüsor, a többi a kezdőlapról és az Eszközökből nyílik
-    private static final int HOME = 0, CONTROL = 1, MODULES = 2, TOOLS = 3, PROFILES = 4, GAMING = 5, SETTINGS = 6, TEST = 7, TUNE = 8;
+    private static final int HOME = 0, CONTROL = 1, MODULES = 2, TOOLS = 3, PROFILES = 4, GAMING = 5, SETTINGS = 6, TEST = 7, TUNE = 8, UPDATE = 9, PROFILE = 10;
     private LinearLayout homePage, controlPage, toolsPage, profilesPage, gamingPage, tunePage, subHead, cpuBox, gpuBox, thermalBox;
     private TextView subTitle, cpuStat, gpuStat, batStat, ramStat, legend, badge;
     private Ui4.Ring ring;
@@ -136,16 +137,17 @@ public final class MainActivity extends Page implements Controller.Listener {
         pp.setMargins(px(14), px(4), px(14), px(4));
         sh.addView(pill, pp);
         sh.addView(bar, bp);
-        String[] names = {L.s("Kezdőlap", "Home"), L.s("Vezérlés", "Control"), L.s("Modulok", "Modules"), L.s("Eszközök", "Tools"), L.s("Profilok", "Profiles")};
-        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_modules, R.drawable.i4_tools, R.drawable.i4_profiles};
+        String[] names = {L.s("Kezdőlap", "Home"), L.s("Chip", "Chip"), L.s("Gaming", "Gaming"), L.s("Profilok", "Profiles"), L.s("Frissítés", "Update"), L.s("Profil", "Profile")};
+        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_game, R.drawable.i4_profiles, R.drawable.i4_bell, R.drawable.i4_user};
+        final int[] targets = {HOME, CONTROL, GAMING, PROFILES, UPDATE, PROFILE};
         for (int i = 0; i < nav.length; i++) {
-            final int t = i;
+            final int t = targets[i];
             bar.addView(nav[i] = button(names[i]), weight());
             nav[i].setTextSize(11);
             nav[i].setPadding(px(1), px(8), px(1), px(7));
             nav[i].setCompoundDrawablePadding(px(3));
             nav[i].setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
-            nav[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (t == MODULES) openModules(); else tab(t); } });
+            nav[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (t == UPDATE) openUpdateWindow(); else tab(t); } });
         }
         root.addView(controlPage = col());
         segs = segmented(controlPage, new String[]{"CPU", "GPU", L.s("Hőmérséklet", "Thermal")}, seg, new Pick() { @Override public void pick(int i) { seg = i; showSeg(); } });
@@ -170,6 +172,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         root.addView(page1 = col()); // rejtett gyűjtő, a régi elemeknek
         root.addView(profilesPage = col());
         root.addView(gamingPage = col());
+        root.addView(profilePage = col());
         root.addView(tunePage = col());
         root.addView(toolsPage = col());
         stress = new StressPage(this, ctl);
@@ -180,6 +183,7 @@ public final class MainActivity extends Page implements Controller.Listener {
 
         buildProfiles(profilesPage);
         buildGaming(gamingPage);
+        buildProfile(profilePage);
         buildTweaks(tunePage);
         tunePage.addView(label(L.s("Töltés (csak olvasás)", "Charging (read only)")));
         LinearLayout ck = card(tunePage);
@@ -882,15 +886,37 @@ public final class MainActivity extends Page implements Controller.Listener {
     private void tab(int t) {
         openTab = t;
         if (t != TEST) stress.stop(L.s("Leállítva: elhagytad a fület", "Stopped: you left the tab"));
-        View[] pages = {homePage, controlPage, null, toolsPage, profilesPage, gamingPage, page3, stress.view, tunePage};
+        View[] pages = {homePage, controlPage, null, toolsPage, profilesPage, gamingPage, page3, stress.view, tunePage, null, profilePage};
         for (int i = 0; i < pages.length; i++) if (pages[i] != null) pages[i].setVisibility(i == t ? View.VISIBLE : View.GONE);
         page1.setVisibility(View.GONE);
         subHead.setVisibility(t == HOME ? View.GONE : View.VISIBLE);
         subTitle.setText(t == CONTROL ? L.s("Vezérlés", "Control") : t == TOOLS ? L.s("Eszközök", "Tools") : t == PROFILES ? L.s("Profilok", "Profiles")
-                : t == GAMING ? "Gaming Center" : t == SETTINGS ? L.s("Beállítások", "Settings") : t == TEST ? L.s("Teszt", "Test") : L.s("Optimalizálás", "Optimize"));
+                : t == GAMING ? "Gaming Center" : t == SETTINGS ? L.s("Beállítások", "Settings") : t == TEST ? L.s("Teszt", "Test") : t == PROFILE ? L.s("Profil", "Profile") : L.s("Optimalizálás", "Optimize"));
         if (t == CONTROL) showSeg();
-        for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == t);
+        int at = t == HOME || t == TOOLS || t == SETTINGS || t == TEST || t == TUNE ? 0 : t == CONTROL ? 1 : t == GAMING ? 2 : t == PROFILES ? 3 : t == PROFILE ? 5 : -1;
+        for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == at);
         mainView.scrollTo(0, 0);
+    }
+
+    /** Profil oldal: a fiók, a tesztelői szint, a csatorna és a verzió; a beállítások innen nyithatók. */
+    private void buildProfile(LinearLayout root) {
+        root.addView(label(L.s("Felhasználó", "User")));
+        LinearLayout a = card(root);
+        String mail = prefs().getString("cloudMail", "");
+        a.addView(text(L.s("Fiók", "Account"), 12, GRAY, false));
+        a.addView(text(mail.isEmpty() ? L.s("Nincs bejelentkezve", "Not signed in") : mail, 16, WHITE, true));
+        root.addView(label(L.s("Frissítés", "Update")));
+        LinearLayout b = card(root);
+        int c = channel();
+        b.addView(text(L.s("Aktív csatorna", "Active channel"), 12, GRAY, false));
+        b.addView(text(c >= Pass.DEV ? "PRE-BETA" : c >= Pass.BETA ? "BETA" : "STABLE", 16, WHITE, true));
+        b.addView(text(L.s("Alkalmazásverzió", "App version"), 12, GRAY, false));
+        b.addView(text(version(), 16, WHITE, true));
+        root.addView(label(L.s("Tesztelői státusz", "Tester status")));
+        LinearLayout d = card(root);
+        d.addView(text(level >= Pass.DEV ? L.s("Fejlesztői tesztelő (PRE-BETA)", "Developer tester (PRE-BETA)") : level >= Pass.BETA ? L.s("Béta tesztelő", "Beta tester") : L.s("Nincs tesztelői jóváhagyás", "No tester approval"), 16, WHITE, true));
+        root.addView(label(L.s("Beállítások", "Settings")));
+        Ui4.row(this, root, R.drawable.i4_gear, L.s("Alkalmazásbeállítások", "App settings"), L.s("Téma, nyelv, mentés", "Theme, language, backup"), new Runnable() { @Override public void run() { tab(SETTINGS); } });
     }
 
     /** A harang jelzi, ha van új kiadás. */
