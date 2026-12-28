@@ -634,7 +634,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         top.addView(logo, new LinearLayout.LayoutParams(px(48), px(48)));
         LinearLayout n = col();
         n.setPadding(px(12), 0, 0, 0);
-        android.text.SpannableString title = new android.text.SpannableString("SiliCool 4.0");
+        android.text.SpannableString title = new android.text.SpannableString("SiliCool 4.1");
         title.setSpan(new android.text.style.ForegroundColorSpan(Theme.accent()), 9, 12, 0);
         TextView tt = text("", 22, WHITE, true);
         tt.setText(title);
