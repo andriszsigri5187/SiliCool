@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.100.0.2
+
+Új: automatikus terhelés-profil a Profilok oldalon.
+
+- **Automatikus profil:** alapból Hűvös. Ha a legterheltebb CPU-mag 15 mp-ig 70% fölött van, Közepesre vált; 40% alatt 60 mp után visszaáll Hűvösre. Forró chipnél nem lép feljebb, a hőkorlát a felső határ.
+- **Kézi választás:** egy kézzel választott profil után az automatika szünetel, amíg a kapcsolót újra be nem kapcsolod.
+- **Shizuku:** csak a terhelést és a hőmérsékletet olvassa; a magokat root nélkül nem állítja.
+
 ## 4.100.0.0.BETA (BETA)
 
 Új: chipközpont NPU / AI oldallal, három megjelenési stílus, új alsó sáv, Profil oldal, bővített Update Center.
