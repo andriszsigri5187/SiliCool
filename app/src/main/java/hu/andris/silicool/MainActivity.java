@@ -351,6 +351,11 @@ public final class MainActivity extends Page implements Controller.Listener {
         root.addView(text(L.s("Válassz kiemelőszínt az appnak.", "Pick an accent color for the app."), 14, 0xFFD5D8DF, false));
         swatches(card(root));
         root.addView(text(L.s("Válassz témát az appnak.", "Pick a theme for the app."), 14, 0xFFD5D8DF, false), wide());
+        segmented(root, new String[]{"2.x Classic", "4.0 Classic", "4.1 Neon"}, Theme.skin, new Pick() { @Override public void pick(int i) {
+            prefs().edit().putInt("skin", i).apply();
+            Theme.load(prefs());
+            recreate();
+        } });
         LinearLayout r = row(card(root));
         final Coins coins = CoinStore.of(prefs());
         for (int i = 0; i < 2; i++) {

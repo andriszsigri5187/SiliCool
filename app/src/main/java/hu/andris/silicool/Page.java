@@ -55,7 +55,7 @@ abstract class Page extends Activity {
     void glass(View v, int radius) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xF0161214, 0xF00C0B0D});
         g.setCornerRadius(px(radius));
-        g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | 0x55000000);
+        g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | (Theme.skin == 2 ? 0xFF000000 : 0x55000000));
         v.setBackground(g);
     }
     LinearLayout card(LinearLayout parent) {

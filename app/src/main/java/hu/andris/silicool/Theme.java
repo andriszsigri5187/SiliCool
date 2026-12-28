@@ -2,6 +2,7 @@ package hu.andris.silicool;
 
 import android.content.SharedPreferences;
 import android.graphics.*;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 
 /** Kiemelőszín és háttér. A figyelmeztetések és a hőfok mindig piros marad, mert ott a színnek jelentése van. */
@@ -17,6 +18,8 @@ final class Theme {
     private static final int[] PRO_STYLE = {R.style.App_Yellow, R.style.App};
     static int color;
     static boolean gray;
+    /** Megjelenési stílus: 0 = SiliCool 2.x Classic (sima háttér), 1 = 4.0 Classic (jelenlegi), 2 = 4.1 Neon (erős neon-keret). Csak a külső kinézet változik. */
+    static int skin = 1;
     /** Titkos színséma: a Rendszerinformáció oldalon hétszeri koppintással. Csak megjelenítés. */
     static boolean secret;
     private static final int SECRET_BRIGHT = 0xFF00E5A0, SECRET_SOLID = 0xFF00805A;
@@ -28,6 +31,7 @@ final class Theme {
     static void load(SharedPreferences p) {
         color = Math.max(0, Math.min(BRIGHT.length - 1, p.getInt("themeColor", 0)));
         gray = p.getBoolean("themeGray", false);
+        skin = Math.max(0, Math.min(2, p.getInt("skin", 1)));
         secret = p.getBoolean("secretColor", false);
         proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null;
         proColor = proOn ? p.getInt("themePro", -1) : -1;
@@ -47,6 +51,7 @@ final class Theme {
 
     /** Háttér két elmosott fényfolttal: jobb felül és bal alul. */
     static Drawable background() {
+        if (skin == 0) return new ColorDrawable(bg());
         final int base = bg(), glow = accent() & 0x00FFFFFF;
         return new Drawable() {
             private final Paint a = new Paint(Paint.DITHER_FLAG), b = new Paint(Paint.DITHER_FLAG);
