@@ -32,7 +32,7 @@ public final class UpdateJob extends JobService {
         final Controller ctl = Controller.get(this); // nyelv és szint; rootot nem kér
         new Thread("update-job") { @Override public void run() {
             synchronized (LOCK) {
-                try { check(getSharedPreferences("cc", 0), ctl.level()); }
+                try { check(getSharedPreferences("cc", 0), Math.min(ctl.level(), getSharedPreferences("cc", 0).getInt("channel", ctl.level()))); }
                 catch (java.io.IOException e) { /* nincs net: pár perc múlva újra */ }
                 catch (org.json.JSONException e) { /* legközelebb */ }
             }

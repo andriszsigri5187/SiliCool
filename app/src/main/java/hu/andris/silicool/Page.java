@@ -53,9 +53,9 @@ abstract class Page extends Activity {
 
     /** Üvegszerű felület: sötétített alap, hogy a színes fényfolt fölött is olvasható maradjon. */
     void glass(View v, int radius) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xC8333641, 0xC8262832} : new int[]{0xC82A2A2E, 0xC8161619});
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xF0161214, 0xF00C0B0D});
         g.setCornerRadius(px(radius));
-        g.setStroke(px(1), 0x40FFFFFF);
+        g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | 0x55000000);
         v.setBackground(g);
     }
     LinearLayout card(LinearLayout parent) {
@@ -74,7 +74,7 @@ abstract class Page extends Activity {
         t.setPadding(0, px(2), 0, px(2));
         return t;
     }
-    TextView label(String s) { TextView t = text(s, 12, 0xFFC3C7D0, true); t.setAllCaps(true); t.setLetterSpacing(.07f); t.setPadding(px(2), px(22), 0, px(2)); return t; }
+    TextView label(String s) { TextView t = text(s, 12, 0xFFC3C7D0, true); t.setAllCaps(true); t.setLetterSpacing(.07f); t.setPadding(px(2), px(22), 0, px(2)); t.setTag("label"); return t; }
     Button button(String s) {
         Button b = new Button(this);
         b.setText(s); b.setAllCaps(false); b.setTextSize(14); b.setTextColor(WHITE); b.setSingleLine(true);

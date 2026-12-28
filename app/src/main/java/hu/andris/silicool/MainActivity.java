@@ -46,11 +46,20 @@ public final class MainActivity extends Page implements Controller.Listener {
     private boolean pendingUpdate;
     private boolean checking;
     private StressPage stress;
-    private final Button[] nav = new Button[4];
+    private final Button[] nav = new Button[5];
+    // oldalak: az első öt az alsó menüsor, a többi a kezdőlapról és az Eszközökből nyílik
+    private static final int HOME = 0, CONTROL = 1, MODULES = 2, TOOLS = 3, PROFILES = 4, GAMING = 5, SETTINGS = 6, TEST = 7, TUNE = 8;
+    private LinearLayout homePage, controlPage, toolsPage, profilesPage, gamingPage, tunePage, subHead, cpuBox, gpuBox, thermalBox;
+    private TextView subTitle, cpuStat, gpuStat, batStat, ramStat, legend, badge;
+    private Ui4.Ring ring;
+    private Ui4.LoadChart loads;
+    private Ui4.Row activeRow, turboRow, autoRow;
+    private Button[] segs;
+    private static int seg;
+    private View pill;
     private static int openTab; // témaváltáskor ugyanott maradjunk
     private LinearLayout page3, head;
     private View shell;
-    private Drawer drawer;
     private int level;
     private Chart heat;
     private TextView heatText, rawText;
@@ -86,39 +95,22 @@ public final class MainActivity extends Page implements Controller.Listener {
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Theme.bg());
         frame.addView(sh, new FrameLayout.LayoutParams(-1, -1));
-        drawer = new Drawer(this, frame);
         shell = frame;
         LinearLayout root = col();
         root.setPadding(px(16), px(16), px(16), px(32));
         sv.addView(root);
 
-        LinearLayout top = row(root), names0 = col();
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        ImageButton menu = new ImageButton(this);
-        menu.setImageResource(R.drawable.nav_menu);
-        menu.setBackground(null);
-        menu.setContentDescription(L.s("Eszközök oldalsáv megnyitása", "Open the tools side panel"));
-        menu.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { drawer.open(); } });
-        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(px(48), px(48));
-        mp.setMargins(-px(10), 0, px(4), 0);
-        top.addView(menu, mp);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.mipmap.ic_launcher);
-        top.addView(logo, new LinearLayout.LayoutParams(px(58), px(58)));
-        names0.setPadding(px(14), 0, 0, 0);
-        names0.addView(text("SiliCool", 24, WHITE, true));
-        TextView ver = text(version() + (level > 0 ? "  •  " + Tester.name(level).toUpperCase(L.loc()) : ""), 11, WHITE, true);
-        GradientDrawable vg = new GradientDrawable();
-        vg.setCornerRadius(px(12));
-        vg.setColor((Theme.solid() & 0x00FFFFFF) | 0x8C000000);
-        vg.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | 0xB3000000);
-        ver.setBackground(vg);
-        ver.setPadding(px(10), px(3), px(10), px(3));
-        names0.addView(ver, new LinearLayout.LayoutParams(-2, -2));
-        // A főképernyőn mindig látszik, milyen készülékről és chipről van szó.
-        Device dev = Device.get();
-        names0.addView(text(dev.phone + "  •  " + dev.chip, 12, GRAY, false));
-        top.addView(names0);
+        subHead = row(root);
+        subHead.setGravity(Gravity.CENTER_VERTICAL);
+        Button back = button("\u2190");
+        back.setTextSize(20);
+        back.setContentDescription(L.s("Vissza", "Back"));
+        back.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(HOME); } });
+        subHead.addView(back, new LinearLayout.LayoutParams(px(52), px(44)));
+        subHead.addView(subTitle = text("", 22, WHITE, true));
+        subTitle.setPadding(px(14), 0, 0, 0);
+        homePage = col();
+        root.addView(homePage);
         LinearLayout bar = col();
         bar.setOrientation(LinearLayout.HORIZONTAL);
         glass(bar, 32);
@@ -129,6 +121,8 @@ public final class MainActivity extends Page implements Controller.Listener {
         sv.setFadingEdgeLength(px(36));
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout pill = new LinearLayout(this);
+        this.pill = pill;
+        pill.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { seg = 2; tab(CONTROL); } });
         pill.setGravity(Gravity.CENTER_VERTICAL);
         glass(pill, 22);
         pill.setPadding(px(16), px(9), px(16), px(9));
@@ -142,18 +136,20 @@ public final class MainActivity extends Page implements Controller.Listener {
         pp.setMargins(px(14), px(4), px(14), px(4));
         sh.addView(pill, pp);
         sh.addView(bar, bp);
-        String[] names = {L.s("Vezérlés", "Control"), L.s("Teszt", "Test"), L.s("Beállítások", "Settings"), L.s("Frissítés", "Update")};
-        int[] icons = {R.drawable.nav_control, R.drawable.nav_test, R.drawable.nav_settings, R.drawable.nav_update};
+        String[] names = {L.s("Kezdőlap", "Home"), L.s("Vezérlés", "Control"), L.s("Modulok", "Modules"), L.s("Eszközök", "Tools"), L.s("Profilok", "Profiles")};
+        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_modules, R.drawable.i4_tools, R.drawable.i4_profiles};
         for (int i = 0; i < nav.length; i++) {
             final int t = i;
             bar.addView(nav[i] = button(names[i]), weight());
-            nav[i].setTextSize(12);
-            nav[i].setPadding(px(2), px(9), px(2), px(8));
+            nav[i].setTextSize(11);
+            nav[i].setPadding(px(1), px(8), px(1), px(7));
             nav[i].setCompoundDrawablePadding(px(3));
             nav[i].setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
-            nav[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(t); } });
+            nav[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (t == MODULES) openModules(); else tab(t); } });
         }
-        head = card(root);
+        root.addView(controlPage = col());
+        segs = segmented(controlPage, new String[]{"CPU", "GPU", L.s("Hőmérséklet", "Thermal")}, seg, new Pick() { @Override public void pick(int i) { seg = i; showSeg(); } });
+        head = card(controlPage);
         head.addView(state = text("", 15, WHITE, true));
         head.addView(temps = text("", 15, GRAY, false));
         temps.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
@@ -166,84 +162,63 @@ public final class MainActivity extends Page implements Controller.Listener {
         head.addView(retry = button(L.s("Kapcsolódás újra", "Reconnect")));
         retry.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { ctl.start(); refresh(); } });
 
-        root.addView(page1 = col());
+        cards = col();
+        controlPage.addView(cards);
+        cards.addView(cpuBox = col());
+        cards.addView(gpuBox = col());
+        controlPage.addView(thermalBox = col());
+        root.addView(page1 = col()); // rejtett gyűjtő, a régi elemeknek
+        root.addView(profilesPage = col());
+        root.addView(gamingPage = col());
+        root.addView(tunePage = col());
+        root.addView(toolsPage = col());
         stress = new StressPage(this, ctl);
         root.addView(stress.view);
         root.addView(page3 = col());
         upd = new UpdatePage(this, ctl); // a nézete a Frissítés ablakban jelenik meg, lásd openUpdateWindow()
         mainView = sv;
-        tab(openTab);
-        pendingUpdate = getIntent().getBooleanExtra("update", false); // értesítésre a frissítési ablak nyílik
-        root = page1; // innentől minden a Vezérlés fülre kerül
-        root.addView(label(L.s("Automata mód", "Auto mode")));
-        LinearLayout ac = card(root);
-        ac.addView(autoText = text("", 14, WHITE, false));
-        ac.addView(autoMode = button(""), wide());
-        ac.addView(text(L.s("Napi: böngésző, TikTok, chat – hűvösen\nJáték: magától, játékonként állítható erősséggel\nTöltő: ha a kijelző ki van kapcsolva és töltőn van\nÚjraindítás után kb. fél perccel magától folytatja", "Daily: browsing, TikTok, chat, kept cool\nGame: automatic, strength set per game\nCharging: when the screen is off and it is plugged in\nResumes by itself about 30 seconds after a reboot"), 13, GRAY, false));
-        Button autoStart = button(L.s("Automatikus indítás engedélye (Xiaomi)", "Autostart permission (Xiaomi)"));
-        ac.addView(autoStart, wide());
-        Button tile = button(L.s("Gyorsgomb a lehúzható sávba", "Add a Quick Settings tile"));
-        ac.addView(tile, wide());
-        tile.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { addTile(); } });
-        final Button what = button("");
-        ac.addView(what, wide());
-        tileLabel(what);
-        what.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
-            new AlertDialog.Builder(MainActivity.this).setTitle(L.s("Mit csináljon a gyorsgomb?", "What should the tile do?"))
-                .setSingleChoiceItems(AutoTile.names(), prefs().getInt("tile", 0), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
-                    prefs().edit().putInt("tile", w).apply();
-                    tileLabel(what);
-                    d.dismiss();
-                    if (ctl.shizuku && w <= AutoTile.PROFILE) Toast.makeText(MainActivity.this, L.s("Ehhez root szükséges, Shizukuval csak megnyitja az appot", "This requires root. With Shizuku it only opens the app"), Toast.LENGTH_LONG).show();
-                    else if (w == AutoTile.CLEAN && ctl.turbo.kill.isEmpty()) pick(false);
-                } }).setNegativeButton(L.s("Mégse", "Cancel"), null).show();
-        } });
-        autoStart.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openAutoStart(); } });
-        autoMode.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked()) return; clean(); ctl.setAuto(!ctl.turbo.autoRest); } });
-        root.addView(profileLabel = label(L.s("Profil kézzel", "Manual profile")));
-        LinearLayout row = null;
-        int[] order = {Engine.DAILY, Engine.GAMING, Engine.REST, Engine.BALANCED, Engine.ECO, Engine.CUSTOM};
-        for (int k = 0; k < order.length; k++) {
-            if (k % 3 == 0) row = row(root);
-            final int p = order[k], i = p;
-            row.addView(profiles[i] = button(name(i)), weight());
-            profiles[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { choose(p); } });
-        }
-        buildTurbo(root);
-        buildTweaks(root);
-        root.addView(label(L.s("Töltés (csak olvasás)", "Charging (read only)")));
-        LinearLayout ck = card(root);
+
+        buildProfiles(profilesPage);
+        buildGaming(gamingPage);
+        buildTweaks(tunePage);
+        tunePage.addView(label(L.s("Töltés (csak olvasás)", "Charging (read only)")));
+        LinearLayout ck = card(tunePage);
         ck.addView(chargeState = text(L.s("Betöltés…", "Loading…"), 20, WHITE, true));
         ck.addView(chargeText = text("", 14, GRAY, false));
-        root.addView(cards = col());
-        root.addView(applyBtn = button(L.s("Összes csúszka alkalmazása", "Apply all sliders")), wide());
+
+        controlPage.addView(applyBtn = button(L.s("Összes csúszka alkalmazása", "Apply all sliders")), 3, wide());
         applyBtn.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { confirmCustom(); } });
         Button reset = resetBtn = button(L.s("Gyári visszaállítás", "Restore stock"));
-        root.addView(reset, wide());
+        controlPage.addView(reset, wide());
         reset.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked()) return; clean(); ctl.applyProfile(Engine.BALANCED, null); } });
 
-        root.addView(limitLabel = label(L.s("Hővédelem: ennél a chiphőfoknál visszavesz", "Heat guard: slows down at this chip temperature")));
-        LinearLayout lr = row(root);
+        thermalBox.addView(limitLabel = label(L.s("Hővédelem: ennél a chiphőfoknál visszavesz", "Heat guard: slows down at this chip temperature")));
+        LinearLayout lr = row(thermalBox);
         for (int i = 0; i < LIMITS.length; i++) {
             final int t = LIMITS[i];
             lr.addView(limits[i] = button(t + " °C"), weight());
             limits[i].setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (!locked()) ctl.setThreshold(t); } });
         }
-        root.addView(text(L.s("Ez az app saját küszöbe, nem a gyári határ. A telefon gyári hővédelme ettől függetlenül mindig működik, az app nem nyúl hozzá.", "This is the app's own limit, not the factory one. The phone's built-in heat protection always works, the app never touches it."), 13, GRAY, false));
+        thermalBox.addView(text(L.s("Ez az app saját küszöbe, nem a gyári határ. A telefon gyári hővédelme ettől függetlenül mindig működik, az app nem nyúl hozzá.", "This is the app's own limit, not the factory one. The phone's built-in heat protection always works, the app never touches it."), 13, GRAY, false));
         if (level >= Pass.BETA) {
-            page1.addView(label(L.s("Az utolsó percek (béta)", "Last few minutes (beta)")));
-            LinearLayout hk = card(page1);
+            thermalBox.addView(label(L.s("Az utolsó percek (béta)", "Last few minutes (beta)")));
+            LinearLayout hk = card(thermalBox);
             heat = new Chart(this);
             heat.stats = new Stress.Stats();
             hk.addView(heat, wide());
             hk.addView(heatText = text("", 13, GRAY, false));
             Button bug = button(L.s("Hiba jelentése", "Report a bug"));
-            root.addView(bug, wide());
+            thermalBox.addView(bug, wide());
             bug.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
                 openFeedback();
             } });
         }
         buildSettings(page3);
+        foldSettings(page3);
+        buildTools(toolsPage);
+        buildHome(homePage);
+        tab(openTab);
+        pendingUpdate = getIntent().getBooleanExtra("update", false); // értesítésre a frissítési ablak nyílik
         if (!ctl.hasLang()) { ctl.hold = !ctl.engine.ready; chooseLang(); }
         else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); }
         else { ctl.hold = !ctl.engine.ready; openWizard(); }
@@ -264,7 +239,7 @@ public final class MainActivity extends Page implements Controller.Listener {
             boolean ok = false;
             Exception err = null;
             final boolean out = ctl.revoked();
-            try { r = Updater.check(version(), level); ok = true; } catch (Exception ex) { err = ex; /* nincs net vagy a GitHub nem válaszolt */ }
+            try { r = Updater.check(version(), channel()); ok = true; } catch (Exception ex) { err = ex; /* nincs net vagy a GitHub nem válaszolt */ }
             final Updater.Release found = r;
             final boolean done = ok;
             final Exception why = err;
@@ -294,14 +269,14 @@ public final class MainActivity extends Page implements Controller.Listener {
         String n = Updater.notes(r.notes, L.code());
         new AlertDialog.Builder(this).setTitle(L.s("Új frissítés: ", "Update available: ") + r.version)
             .setMessage(L.s("Nálad most: ", "You have: ") + version() + "\n" + L.s("Készülék: ", "Device: ") + Device.get().phone + ", " + Device.get().chip + (n.isEmpty() ? "" : "\n\n" + L.s("Mi változott:", "What changed:") + "\n" + n))
-            .setPositiveButton(L.s("Megnyitom a frissítést", "Open the update"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { tab(3); } })
+            .setPositiveButton(L.s("Megnyitom a frissítést", "Open the update"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { openUpdateWindow(); } })
             .setNegativeButton(L.s("Később", "Later"), null)
             .setNeutralButton(L.s("Kihagyom", "Skip"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { prefs().edit().putString("updSkip", r.version).apply(); upd.clearRelease(); } }).show();
     }
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
-        if (i.getBooleanExtra("update", false)) { prefs().edit().putLong("updLast", 0).apply(); tab(3); }
+        if (i.getBooleanExtra("update", false)) { prefs().edit().putLong("updLast", 0).apply(); openUpdateWindow(); }
     }
 
     /** Legelső képernyő: nyelv. Szándékosan mindkét nyelven szól. */
@@ -356,7 +331,7 @@ public final class MainActivity extends Page implements Controller.Listener {
 
     @Override public void onBackPressed() {
         if (updWin != null) closeUpdateWindow();
-        else if (wizard == null && drawer.isOpen()) drawer.close();
+        else if (wizard == null && openTab != HOME) tab(HOME);
         else if (wizard == null) super.onBackPressed();
         else if (!wizard.back()) { if (ctl.seenIntro() && ctl.hasAccess()) closeWizard(); else super.onBackPressed(); }
     }
@@ -628,6 +603,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         top.addView(back);
         top.addView(text(L.s("Frissítés", "Update"), 20, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
         wrap.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        wrap.addView(channelBar(), new LinearLayout.LayoutParams(-1, -2));
         ViewGroup old = (ViewGroup) upd.view.getParent();
         if (old != null) old.removeView(upd.view);
         wrap.addView(upd.view, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -644,21 +620,281 @@ public final class MainActivity extends Page implements Controller.Listener {
         updWin = null;
     }
 
+    private void buildHome(LinearLayout root) {
+        LinearLayout top = row(root);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        top.addView(logo, new LinearLayout.LayoutParams(px(48), px(48)));
+        LinearLayout n = col();
+        n.setPadding(px(12), 0, 0, 0);
+        android.text.SpannableString title = new android.text.SpannableString("SiliCool 4.0");
+        title.setSpan(new android.text.style.ForegroundColorSpan(Theme.accent()), 9, 12, 0);
+        TextView tt = text("", 22, WHITE, true);
+        tt.setText(title);
+        n.addView(tt);
+        n.addView(text("System Performance Manager", 11, GRAY, false));
+        top.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+        FrameLayout bell = new FrameLayout(this);
+        ImageView bi = Ui4.icon(this, R.drawable.i4_bell, WHITE);
+        bi.setPadding(px(8), px(8), px(8), px(8));
+        bell.addView(bi, new FrameLayout.LayoutParams(px(40), px(40)));
+        bell.addView(badge = text("●", 12, Theme.accent(), true), new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT));
+        badge.setVisibility(View.GONE);
+        bell.setContentDescription(L.s("Frissítés", "Update"));
+        bell.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openUpdateWindow(); } });
+        top.addView(bell);
+        ImageView gear = Ui4.icon(this, R.drawable.i4_gear, WHITE);
+        gear.setPadding(px(8), px(8), px(8), px(8));
+        gear.setContentDescription(L.s("Beállítások", "Settings"));
+        gear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(SETTINGS); } });
+        top.addView(gear, new LinearLayout.LayoutParams(px(40), px(40)));
+
+        LinearLayout mid = row(root);
+        mid.setGravity(Gravity.CENTER_VERTICAL);
+        mid.addView(ring = new Ui4.Ring(this, L.s("CPU terhelés", "CPU load")), new LinearLayout.LayoutParams(0, px(190), 1.25f));
+        LinearLayout st = col();
+        cpuStat = Ui4.stat(this, st, R.drawable.i4_cpu, "CPU");
+        gpuStat = Ui4.stat(this, st, R.drawable.i4_gpu, "GPU");
+        batStat = Ui4.stat(this, st, R.drawable.i4_thermal, L.s("Akkumulátor", "Battery"));
+        ramStat = Ui4.stat(this, st, R.drawable.i4_modules, "RAM");
+        mid.addView(st, new LinearLayout.LayoutParams(0, -2, 1));
+
+        LinearLayout ch = card(root);
+        ch.addView(text(L.s("Rendszerterhelés (élő)", "System load (live)"), 14, WHITE, true));
+        ch.addView(loads = new Ui4.LoadChart(this), new LinearLayout.LayoutParams(-1, px(80)));
+        ch.addView(legend = text("", 12, GRAY, false));
+
+        activeRow = Ui4.row(this, root, R.drawable.i4_game, L.s("Aktív profil", "Active profile"), "", new Runnable() { @Override public void run() { tab(PROFILES); } });
+        Ui4.frame(this, activeRow.view, true);
+        activeRow.sub.setTextColor(WHITE);
+
+        LinearLayout a = row(root), b = row(root);
+        Ui4.tile(this, a, R.drawable.i4_cpu, "CPU", new Runnable() { @Override public void run() { seg = 0; tab(CONTROL); } });
+        Ui4.tile(this, a, R.drawable.i4_gpu, "GPU", new Runnable() { @Override public void run() { seg = 1; tab(CONTROL); } });
+        Ui4.tile(this, a, R.drawable.i4_thermal, L.s("Hőmérséklet", "Thermal"), new Runnable() { @Override public void run() { seg = 2; tab(CONTROL); } });
+        Ui4.tile(this, b, R.drawable.i4_game, "Gaming", new Runnable() { @Override public void run() { tab(GAMING); } });
+        Ui4.tile(this, b, R.drawable.i4_rocket, L.s("Optimalizálás", "Optimize"), new Runnable() { @Override public void run() { tab(TUNE); } });
+        Ui4.tile(this, b, R.drawable.i4_tools, L.s("Eszközök", "Tools"), new Runnable() { @Override public void run() { tab(TOOLS); } });
+    }
+
+    private void buildProfiles(LinearLayout root) {
+        root.addView(profileLabel = label(L.s("Profil kézzel", "Manual profile")));
+        int[] order = {Engine.DAILY, Engine.GAMING, Engine.ECO, Engine.REST, Engine.BALANCED, Engine.CUSTOM};
+        int[] icons = {R.drawable.i4_sun, R.drawable.i4_game, R.drawable.i4_eco, R.drawable.i4_plug, R.drawable.i4_balance, R.drawable.i4_profiles};
+        for (int k = 0; k < order.length; k++) {
+            final int p = order[k];
+            Button b = profiles[p] = button(name(p));
+            b.setSingleLine(false);
+            b.setTextSize(16);
+            b.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            b.setPadding(px(18), px(14), px(18), px(14));
+            b.setCompoundDrawablePadding(px(16));
+            b.setCompoundDrawablesWithIntrinsicBounds(icons[k], 0, 0, 0);
+            b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Theme.accent()));
+            root.addView(b, wide());
+            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { choose(p); } });
+        }
+        root.addView(label(L.s("Automata mód", "Auto mode")));
+        LinearLayout ac = card(root);
+        buildAuto(ac);
+    }
+
+    private void buildAuto(LinearLayout ac) {
+        ac.addView(autoText = text("", 14, WHITE, false));
+        ac.addView(autoMode = button(""), wide());
+        ac.addView(text(L.s("Napi: böngésző, TikTok, chat – hűvösen\nJáték: magától, játékonként állítható erősséggel\nTöltő: ha a kijelző ki van kapcsolva és töltőn van\nÚjraindítás után kb. fél perccel magától folytatja", "Daily: browsing, TikTok, chat, kept cool\nGame: automatic, strength set per game\nCharging: when the screen is off and it is plugged in\nResumes by itself about 30 seconds after a reboot"), 13, GRAY, false));
+        Button autoStart = button(L.s("Automatikus indítás engedélye (Xiaomi)", "Autostart permission (Xiaomi)"));
+        ac.addView(autoStart, wide());
+        Button tile = button(L.s("Gyorsgomb a lehúzható sávba", "Add a Quick Settings tile"));
+        ac.addView(tile, wide());
+        tile.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { addTile(); } });
+        final Button what = button("");
+        ac.addView(what, wide());
+        tileLabel(what);
+        what.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            new AlertDialog.Builder(MainActivity.this).setTitle(L.s("Mit csináljon a gyorsgomb?", "What should the tile do?"))
+                .setSingleChoiceItems(AutoTile.names(), prefs().getInt("tile", 0), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                    prefs().edit().putInt("tile", w).apply();
+                    tileLabel(what);
+                    d.dismiss();
+                    if (ctl.shizuku && w <= AutoTile.PROFILE) Toast.makeText(MainActivity.this, L.s("Ehhez root szükséges, Shizukuval csak megnyitja az appot", "This requires root. With Shizuku it only opens the app"), Toast.LENGTH_LONG).show();
+                    else if (w == AutoTile.CLEAN && ctl.turbo.kill.isEmpty()) pick(false);
+                } }).setNegativeButton(L.s("Mégse", "Cancel"), null).show();
+        } });
+        autoStart.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openAutoStart(); } });
+        autoMode.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (locked()) return; clean(); ctl.setAuto(!ctl.turbo.autoRest); } });
+    }
+
+    private void buildGaming(LinearLayout root) {
+        LinearLayout hero = card(root);
+        hero.setGravity(Gravity.CENTER);
+        Ui4.frame(this, hero, true);
+        hero.addView(Ui4.icon(this, R.drawable.i4_game, WHITE), new LinearLayout.LayoutParams(px(110), px(96)));
+        TextView h = text("Gaming Center", 22, WHITE, true);
+        h.setGravity(Gravity.CENTER);
+        hero.addView(h);
+        turboRow = Ui4.row(this, root, R.drawable.i4_game, L.s("Játék mód", "Gaming mode"), L.s("Turbó a kiválasztott játékoknál", "Turbo for the selected games"), new Runnable() { @Override public void run() { if (turboBtn.isEnabled()) turboBtn.performClick(); } });
+        Ui4.row(this, root, R.drawable.i4_modules, L.s("Játéklista", "Game list"), L.s("Melyik appok számítanak játéknak", "Which apps count as games"), new Runnable() { @Override public void run() { gamesBtn.performClick(); } });
+        autoRow = Ui4.row(this, root, R.drawable.i4_profiles, L.s("Automata profilváltás", "Auto profile switch"), L.s("Napi, Játék és Töltő között magától", "Switches between Daily, Game and Charging"), new Runnable() { @Override public void run() { if (autoMode.isEnabled()) autoMode.performClick(); } });
+        final LinearLayout more = col();
+        Ui4.row(this, root, R.drawable.i4_rocket, L.s("Játék-optimalizálás", "Game optimization"), L.s("Erősség, elsőbbség, háttértakarítás", "Strength, priority, background cleanup"), new Runnable() { @Override public void run() { more.setVisibility(more.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); } });
+        root.addView(more);
+        more.setVisibility(View.GONE);
+        buildTurbo(more);
+    }
+
+    private void buildTools(LinearLayout root) {
+        Ui4.row(this, root, R.drawable.i4_modules, L.s("Modulkezelő", "Module manager"), level >= Pass.DEV ? "Magisk / KernelSU" : L.s("🔒 Fejlesztői szinttől", "🔒 Developer level only"), new Runnable() { @Override public void run() { openModules(); } });
+        own(root, R.drawable.i4_plug, "DSU / GSI", L.s("DSU Váltó: rendszerek kipróbálása", "DSU switcher: try other systems"), "hu.sajat.osb.MainActivity");
+        info(root, R.drawable.i4_info, L.s("Rendszerinformáció", "System information"), "SoC, kernel, RAM, Android", InfoPage.SYSTEM);
+        Ui4.row(this, root, R.drawable.i4_gauge, "Monitor", L.s("Élő rendszerállapot", "Live system state"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, MonitorPage.class)); } });
+        info(root, R.drawable.i4_shield, L.s("Biztonság", "Security"), L.s("Aláírás és jogosultság", "Signature and access"), InfoPage.SECURITY);
+        info(root, R.drawable.i4_chat, L.s("Naplók", "Logs"), L.s("Műveletek és összeomlások", "Actions and crashes"), InfoPage.LOGS);
+        Ui4.row(this, root, R.drawable.i4_gauge, L.s("Terhelésteszt", "Stress test"), L.s("Hogy bírja a chip", "How the chip holds up"), new Runnable() { @Override public void run() { tab(TEST); } });
+        Ui4.row(this, root, R.drawable.i4_rocket, L.s("Optimalizálás", "Optimize"), L.s("Kijelző, energia, töltés", "Display, power, charging"), new Runnable() { @Override public void run() { tab(TUNE); } });
+        own(root, R.drawable.i4_sun, "Torch Level", L.s("Zseblámpa fényereje", "Flashlight brightness"), "hu.sajat.torch.MainActivity");
+        own(root, R.drawable.i4_thermal, "Töltés Hő", L.s("Töltési hőküszöbök", "Charging temperature limits"), "hu.sajat.hoto.MainActivity");
+        if (level >= Pass.BETA) Ui4.row(this, root, R.drawable.i4_shield, L.s("Appkezelő", "App control"), L.s("Appok tiltása és korlátozása", "Disable and restrict apps"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, AppsPage.class)); } });
+        own(root, R.drawable.i4_pulse, L.s("Játékstatisztika", "Game statistics"), "Pro", "hu.andris.silicool.pro.MainActivity");
+        Ui4.row(this, root, R.drawable.i4_reset, L.s("Vészhelyzeti visszaállítás", "Emergency restore"), L.s("Gyári órajelek vissza", "Back to stock clocks"), new Runnable() { @Override public void run() { resetBtn.performClick(); } });
+        Ui4.row(this, root, R.drawable.i4_chat, L.s("Visszajelzés küldése", "Send feedback"), L.s("Hiba vagy ötlet", "A bug or an idea"), new Runnable() { @Override public void run() { openFeedback(); } });
+        info(root, R.drawable.i4_pulse, L.s3("Diagnosztikai központ", "Diagnostics center", "Centro de diagnóstico"), L.s3("Ellenőrzés és modulütközések", "Checks and module conflicts", "Comprobaciones y conflictos"), InfoPage.DIAG);
+        Ui4.row(this, root, R.drawable.i4_gauge, L.s3("FPS-monitor", "FPS monitor", "Monitor de FPS"), L.s3("Kísérleti", "Experimental", "Experimental"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, FpsPage.class)); } });
+        Ui4.row(this, root, R.drawable.i4_shield, L.s3("Beállítások mentése", "Back up settings", "Guardar ajustes"), "Download/SiliCool/", new Runnable() { @Override public void run() { backup(); } });
+        Ui4.row(this, root, R.drawable.i4_reset, L.s3("Beállítások visszaállítása", "Restore settings", "Restaurar ajustes"), L.s3("Mentett fájlból", "From a saved file", "Desde un archivo"), new Runnable() { @Override public void run() { pickBackup(); } });
+        new OtherApps(this, root);
+    }
+
+    private void info(LinearLayout root, int icon, String title, String sub, final int kind) {
+        Ui4.row(this, root, icon, title, sub, new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, InfoPage.class).putExtra(InfoPage.KIND, kind)); } });
+    }
+
+    private static final int PICK_BACKUP = 41;
+
+    private void backup() {
+        try { Toast.makeText(this, Downloads.save(this, "silicool-mentes", ".json", "application/json", LocalBackup.export(ctl.snapshot())), Toast.LENGTH_LONG).show(); }
+        catch (Exception e) { Toast.makeText(this, L.s("Nem sikerült menteni: ", "Could not save: ") + e.getMessage(), Toast.LENGTH_LONG).show(); }
+    }
+
+    private void pickBackup() {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_BACKUP); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_BACKUP || result != RESULT_OK || data == null || data.getData() == null) return;
+        try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0 && b.size() < 200000; ) b.write(buf, 0, n);
+            final String merged = LocalBackup.merge(b.toString("UTF-8"), ctl.snapshot());
+            dialog(L.s3("Visszaállítás", "Restore", "Restaurar"), L.s3("A mostani beállításaid felülíródnak a fájlban lévőkkel.", "Your current settings will be replaced with the ones in the file.", "Tus ajustes actuales se sustituirán por los del archivo."),
+                    L.s3("Visszaállítom", "Restore", "Restaurar"), new Runnable() { @Override public void run() { ctl.restore(merged); recreate(); } });
+        } catch (Exception e) {
+            Toast.makeText(this, L.s3("Ez nem SiliCool mentés", "This is not a SiliCool backup", "No es una copia de SiliCool"), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private int channel() { return Math.max(Pass.STABLE, Math.min(level, prefs().getInt("channel", level))); }
+
+    /** STABLE mindenkinek; BETA és PRE-BETA csak a hozzá tartozó tesztelői szinttel. */
+    private View channelBar() {
+        LinearLayout box = col();
+        box.setPadding(px(16), 0, px(16), 0);
+        final int[] levels = {Pass.STABLE, Pass.BETA, Pass.DEV};
+        int now = channel() >= Pass.DEV ? 2 : channel() >= Pass.BETA ? 1 : 0;
+        segmented(box, new String[]{"STABLE", "BETA", "PRE-BETA"}, now, new Pick() { @Override public void pick(int i) {
+            if (levels[i] > level) { Toast.makeText(MainActivity.this, L.s3("🔒 Ehhez tesztelői jóváhagyás kell (Beállítások → Tesztelői program)", "🔒 This needs tester approval (Settings → Tester program)", "🔒 Requiere aprobación de probador"), Toast.LENGTH_LONG).show(); return; }
+            prefs().edit().putInt("channel", levels[i]).putLong("updLast", 0).apply();
+            closeUpdateWindow();
+            upd.clearRelease();
+            openUpdateWindow();
+            checkUpdate(true);
+        } });
+        return box;
+    }
+
+    private void own(LinearLayout root, int icon, String title, String sub, final String cls) {
+        Ui4.row(this, root, icon, title, sub, new Runnable() { @Override public void run() {
+            try { startActivity(new Intent().setClassName(MainActivity.this, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (ActivityNotFoundException e) { Toast.makeText(MainActivity.this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
+        } });
+    }
+
+    private void openModules() {
+        if (level >= Pass.DEV) startActivity(new Intent(this, ModulesPage.class));
+        else Toast.makeText(this, L.s("🔒 A modulkezelő fejlesztői szinttől érhető el", "🔒 The module manager needs the developer level"), Toast.LENGTH_LONG).show();
+    }
+
+    /** A Beállítások szakaszai menüsorokba csukva: koppintásra nyílnak. */
+    private void foldSettings(LinearLayout page) {
+        List<View> all = new ArrayList<View>();
+        for (int i = 0; i < page.getChildCount(); i++) all.add(page.getChildAt(i));
+        page.removeAllViews();
+        LinearLayout body = null;
+        for (View v : all) {
+            if ("label".equals(v.getTag())) {
+                String t = ((TextView) v).getText().toString();
+                int icon = t.equals(L.s("Nyelv", "Language")) ? R.drawable.i4_globe : t.equals(L.s("Megjelenés", "Appearance")) ? R.drawable.i4_palette
+                        : t.equals(L.s("Hozzáférés", "Access")) ? R.drawable.i4_shield : t.equals(L.s("Névjegy", "About")) ? R.drawable.i4_info
+                        : t.equals(L.s("Visszajelzés", "Feedback")) ? R.drawable.i4_chat : t.startsWith(L.s("Tesztelői", "Tester")) ? R.drawable.i4_user : R.drawable.i4_gear;
+                final LinearLayout inner = body = col();
+                inner.setVisibility(View.GONE);
+                Ui4.row(this, page, icon, t, "", new Runnable() { @Override public void run() { inner.setVisibility(inner.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); } }).sub.setVisibility(View.GONE);
+                page.addView(inner);
+            } else (body == null ? page : body).addView(v);
+        }
+        Ui4.row(this, page, R.drawable.i4_bell, L.s("Frissítés", "Update"), L.s("Új verzió keresése", "Check for a new version"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
+    }
+
+    private void showSeg() {
+        head.setVisibility(seg == 2 ? View.VISIBLE : View.GONE);
+        thermalBox.setVisibility(seg == 2 ? View.VISIBLE : View.GONE);
+        cpuBox.setVisibility(seg == 0 ? View.VISIBLE : View.GONE);
+        gpuBox.setVisibility(seg == 1 ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < segs.length; i++) paintNav(segs[i], i == seg);
+    }
+
+    /** A kezdőlap élő értékei. Csak a ténylegesen mért adat jelenik meg, a hiányzó helyén vonás áll. */
+    private void refreshHome(boolean sample) {
+        Engine e = ctl.engine;
+        int cpu = -1, gpu = -1;
+        if (e.ready) for (Engine.Domain d : e.domains) if (d.gpu) gpu = d.usage; else cpu = Math.max(cpu, d.usage);
+        ring.set(cpu);
+        cpuStat.setText(Float.isNaN(e.cpuTemp) ? "–" : Math.round(e.cpuTemp) + " °C");
+        gpuStat.setText(Float.isNaN(e.gpuTemp) ? "–" : Math.round(e.gpuTemp) + " °C");
+        Intent bat = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int bt = bat == null ? 0 : bat.getIntExtra("temperature", 0);
+        batStat.setText(bt > 0 ? Math.round(bt / 10f) + " °C" : "–");
+        ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
+        ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mem);
+        ramStat.setText(String.format(L.loc(), "%.1f / %.1f GB", (mem.totalMem - mem.availMem) / 1073741824.0, mem.totalMem / 1073741824.0));
+        if (sample) loads.add(cpu, gpu);
+        legend.setText("● CPU " + (cpu < 0 ? "–" : cpu + "%") + "     ● GPU " + (gpu < 0 ? "–" : gpu + "%"));
+        activeRow.sub.setText(ctl.turbo.active ? L.s("Játék, ", "Game, ") + modeName(ctl.turbo.mode) : name(ctl.turbo.resting ? Engine.REST : ctl.profile));
+        Ui4.toggle(this, turboRow, ctl.turbo.enabled);
+        Ui4.toggle(this, autoRow, ctl.turbo.autoRest);
+    }
+
     private void tab(int t) {
-        if (t == 3) { openUpdateWindow(); return; } // a Frissítés fül külön ablakot nyit, a fülváltás nem történik meg
         openTab = t;
-        if (t != 1) stress.stop(L.s("Leállítva: elhagytad a fület", "Stopped: you left the tab"));
-        page1.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
-        stress.view.setVisibility(t == 1 ? View.VISIBLE : View.GONE);
-        page3.setVisibility(t == 2 ? View.VISIBLE : View.GONE);
-        head.setVisibility(t == 2 || t == 3 ? View.GONE : View.VISIBLE);
+        if (t != TEST) stress.stop(L.s("Leállítva: elhagytad a fület", "Stopped: you left the tab"));
+        View[] pages = {homePage, controlPage, null, toolsPage, profilesPage, gamingPage, page3, stress.view, tunePage};
+        for (int i = 0; i < pages.length; i++) if (pages[i] != null) pages[i].setVisibility(i == t ? View.VISIBLE : View.GONE);
+        page1.setVisibility(View.GONE);
+        subHead.setVisibility(t == HOME ? View.GONE : View.VISIBLE);
+        subTitle.setText(t == CONTROL ? L.s("Vezérlés", "Control") : t == TOOLS ? L.s("Eszközök", "Tools") : t == PROFILES ? L.s("Profilok", "Profiles")
+                : t == GAMING ? "Gaming Center" : t == SETTINGS ? L.s("Beállítások", "Settings") : t == TEST ? L.s("Teszt", "Test") : L.s("Optimalizálás", "Optimize"));
+        if (t == CONTROL) showSeg();
         for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == t);
         mainView.scrollTo(0, 0);
     }
 
-    /** A Frissítés fül címkéje jelzi, ha van új kiadás. */
+    /** A harang jelzi, ha van új kiadás. */
     void updateBadge(boolean on) {
-        if (nav[3] != null) nav[3].setText(on ? L.s("Frissítés •", "Update •") : L.s("Frissítés", "Update"));
+        if (badge != null) badge.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     /** Shizuku-módban üzen, és true-t ad: ez a funkció zárolt. */
@@ -843,6 +1079,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         if (msg != null && msg.startsWith("DIAG")) showDiag(msg.substring(4));
         else if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         refresh();
+        refreshHome(true);
         stress.sample();
     }
 
@@ -899,6 +1136,8 @@ public final class MainActivity extends Page implements Controller.Listener {
     private void refresh() {
         Engine e = ctl.engine;
         boolean ok = e.ready && ctl.error == null;
+        refreshHome(false);
+        pill.setVisibility(ok && e.canWrite() && !e.throttled ? View.GONE : View.VISIBLE);
         if (heat != null) {
             ctl.trace.fill(heat.stats);
             heat.invalidate();
@@ -1005,10 +1244,10 @@ public final class MainActivity extends Page implements Controller.Listener {
     private void buildCores(List<Engine.Core> ks) {
         coreViews.clear();
         if (ks.isEmpty()) return;
-        cards.addView(text(L.s("Magonként", "Per core"), 15, WHITE, true));
+        cpuBox.addView(text(L.s("Magonként", "Per core"), 15, WHITE, true));
         for (final Engine.Core k : ks) {
             final CoreCard c = new CoreCard();
-            LinearLayout box = card(cards);
+            LinearLayout box = card(cpuBox);
             box.addView(text("CPU " + k.cpu, 15, Theme.accent(), true));
             box.addView(c.freq = text("", 26, WHITE, true));
             box.addView(c.use = text("", 13, GRAY, false));
@@ -1025,12 +1264,13 @@ public final class MainActivity extends Page implements Controller.Listener {
 
     private void build(List<Engine.Domain> ds) {
         shown = ds;
-        cards.removeAllViews();
+        cpuBox.removeAllViews();
+        gpuBox.removeAllViews();
         views.clear();
-        if (ds.isEmpty()) cards.addView(text(ctl.engine.canWrite() ? L.s("Nem találtam olvasható CPU/GPU-felületet a kernelben.", "No readable CPU/GPU interface found in the kernel.") : L.s("🔒 A CPU és a GPU adataihoz root szükséges", "🔒 CPU and GPU data require root"), 15, RED, false));
+        if (ds.isEmpty()) cpuBox.addView(text(ctl.engine.canWrite() ? L.s("Nem találtam olvasható CPU/GPU-felületet a kernelben.", "No readable CPU/GPU interface found in the kernel.") : L.s("🔒 A CPU és a GPU adataihoz root szükséges", "🔒 CPU and GPU data require root"), 15, RED, false));
         for (final Engine.Domain d : ds) {
             final Card c = new Card();
-            LinearLayout k = card(cards);
+            LinearLayout k = card(d.gpu ? gpuBox : cpuBox);
             k.addView(text(d.title, 15, Theme.accent(), true));
             k.addView(c.freq = text("", 26, WHITE, true));
             k.addView(c.use = text("", 13, GRAY, false));

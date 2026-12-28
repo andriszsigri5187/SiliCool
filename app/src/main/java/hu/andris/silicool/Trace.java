@@ -9,7 +9,38 @@ final class Trace {
     private final ArrayDeque<String> lines = new ArrayDeque<String>();
     private final ArrayDeque<float[]> points = new ArrayDeque<float[]>();
 
+    /** A tartós műveleti napló fájlja; ha nincs megadva, csak a memóriában marad minden. */
+    java.io.File file;
+    private String lastProfile;
+    private boolean lastThrottle;
+    private static final int KEEP = 40000;
+
+    /** Profilváltás, hővédelem és hibaüzenet kerül be, a mérések nem. */
+    private void operation(String what) {
+        if (file == null) return;
+        try {
+            String all = operations() + new SimpleDateFormat("MM-dd HH:mm:ss", Locale.ROOT).format(new Date()) + "  " + what.replace('\n', ' ') + "\n";
+            if (all.length() > KEEP) all = all.substring(all.length() - KEEP);
+            try (java.io.OutputStream o = new java.io.FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); }
+        } catch (java.io.IOException ignored) { /* a napló hibája nem állíthatja le az appot */ }
+    }
+
+    synchronized String operations() {
+        if (file == null || !file.isFile()) return "";
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+            return b.toString("UTF-8");
+        } catch (java.io.IOException x) { return ""; }
+    }
+
     synchronized void add(Engine e, String profile, String event) {
+        if (e.ready) {
+            if (!profile.equals(lastProfile)) { lastProfile = profile; operation("Profil: " + profile); }
+            if (e.throttled != lastThrottle) { lastThrottle = e.throttled; operation(e.throttled ? "HEAT GUARD ON" : "HEAT GUARD OFF"); }
+        }
+        if (event != null) operation(event);
         StringBuilder s = new StringBuilder(new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()));
         int load = -1;
         if (e.ready) {

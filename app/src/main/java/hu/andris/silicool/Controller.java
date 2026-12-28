@@ -108,6 +108,7 @@ final class Controller {
     boolean hold; // első indításkor a bemutató kéri majd a rootot
 
     private Controller(Context c) {
+        trace.file = new java.io.File(c.getApplicationContext().getFilesDir(), "oplog.txt");
         app = c;
         prefs = c.getSharedPreferences("cc", 0);
         L.set(prefs.getString("lang", L.defaultCode()));

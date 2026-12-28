@@ -40,7 +40,7 @@ public final class EsTest {
         check(unique, "nincs duplikált magyar kulcs");
         check(filled, "minden spanyol érték ki van töltve");
         check(fmtOk, "a formázási jelek (%d, %02d) megmaradtak a fordításban");
-        check(pairs == 690, "690 pár van (" + pairs + ")");
+        check(pairs == 751, "751 pár van (" + pairs + ")");
 
         check("Iniciar sesión".equals(Es.get("Belépés")), "a szótár visszaadja a Belépés fordítását");
         check(Es.get("ilyen kulcs nincs") == null, "ismeretlen kulcsra null a válasz");
