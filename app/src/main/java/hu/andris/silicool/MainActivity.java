@@ -1082,6 +1082,10 @@ public final class MainActivity extends Page implements Controller.Listener {
         if (level >= Pass.BETA) badges.addView(pillBadge(L.s("BETA Tesztelő", "BETA Tester"), 0xFFA78BFA));
         root.addView(hero, wide());
 
+        root.addView(label(L.s3("Készülék", "Device", "Dispositivo")));
+        LinearLayout dev = card(root);
+        info(dev, R.drawable.i4_cpu, Device.get().phone, Device.get().chip + " · Android " + Build.VERSION.RELEASE, InfoPage.SYSTEM);
+
         root.addView(label(L.s("Fiók", "Account")));
         LinearLayout acc = card(root);
         Ui4.Row lic = Ui4.row(this, acc, R.drawable.i4_shield, "Pro-licenc", L.s("Minden prémium funkció elérhető", "All premium features"), null);
