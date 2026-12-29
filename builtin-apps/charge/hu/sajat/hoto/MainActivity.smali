@@ -477,7 +477,7 @@
     invoke-direct {v0}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
 
     .line 196
-    const v1, -0xead9e1
+    const v1, -0xe9edec
 
     invoke-virtual {v0, v1}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
@@ -751,7 +751,7 @@
 
     .line 186
     :cond_89
-    const v0, -0x624755
+    const v0, -0x4b473e
 
     goto :goto_32
 .end method
@@ -983,7 +983,7 @@
     invoke-direct {v0, p0}, Landroid/widget/ScrollView;-><init>(Landroid/content/Context;)V
 
     .line 46
-    const v1, -0xf4eaef
+    const v1, -0x1000000
 
     invoke-virtual {v0, v1}, Landroid/widget/ScrollView;->setBackgroundColor(I)V
 
@@ -1029,7 +1029,7 @@
 
     move-result-object v0
 
-    const v2, -0xf4eaef
+    const v2, -0x1000000
 
     invoke-virtual {v0, v2}, Landroid/view/Window;->setStatusBarColor(I)V
 
@@ -1038,7 +1038,7 @@
 
     move-result-object v0
 
-    const v2, -0xf4eaef
+    const v2, -0x1000000
 
     invoke-virtual {v0, v2}, Landroid/view/Window;->setNavigationBarColor(I)V
 
@@ -1064,7 +1064,7 @@
     .line 58
     const-string v0, "A t\u00f6lt\u00e9shez k\u00f6t\u00f6tt h\u0151m\u00e9rs\u00e9klet-k\u00fcsz\u00f6b\u00f6ket emeli meg kiss\u00e9, hogy a telefon k\u00e9s\u0151bb lass\u00edtsa a t\u00f6lt\u00e9st. 1.0.0.0 BETA"
 
-    const v2, -0x624755
+    const v2, -0x4b473e
 
     invoke-direct {p0, v0, v8, v2}, Lhu/sajat/hoto/MainActivity;->text(Ljava/lang/String;II)Landroid/widget/TextView;
 
@@ -1100,7 +1100,7 @@
 
     const/16 v2, 0xf
 
-    const v3, -0x624755
+    const v3, -0x4b473e
 
     invoke-direct {p0, v0, v2, v3}, Lhu/sajat/hoto/MainActivity;->text(Ljava/lang/String;II)Landroid/widget/TextView;
 
@@ -1302,7 +1302,7 @@
 
     const/16 v3, 0xd
 
-    const v4, -0x624755
+    const v4, -0x4b473e
 
     invoke-direct {p0, v2, v3, v4}, Lhu/sajat/hoto/MainActivity;->text(Ljava/lang/String;II)Landroid/widget/TextView;
 

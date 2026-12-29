@@ -1148,7 +1148,7 @@
     invoke-virtual {v0, v1, v2, v3, v4}, Landroid/widget/LinearLayout;->setPadding(IIII)V
 
     .line 653
-    const v1, -0xe8edd5
+    const v1, -0xe9edec
 
     const/16 v2, 0x16
 
@@ -1606,7 +1606,7 @@
     .line 669
     const/16 v0, 0xc
 
-    const v1, -0x656c48
+    const v1, -0x4b473e
 
     invoke-direct {p0, p1, v0, v1}, Lhu/sajat/torch/MainActivity;->text(Ljava/lang/String;II)Landroid/widget/TextView;
 
@@ -1774,13 +1774,13 @@
 
     .line 690
     :cond_27
-    const v0, -0x656c48
+    const v0, -0x4b473e
 
     goto :goto_c
 
     .line 691
     :cond_2b
-    const v0, -0xe0e7c8
+    const v0, -0xf3f4f3
 
     move v1, v0
 
@@ -2674,7 +2674,7 @@
     .line 236
     iget-object v0, p0, Lhu/sajat/torch/MainActivity;->tempText:Landroid/widget/TextView;
 
-    const v1, -0x656c48
+    const v1, -0x4b473e
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextColor(I)V
 
@@ -3274,7 +3274,7 @@
 
     if-eqz v0, :cond_cd
 
-    const v0, -0x656c48
+    const v0, -0x4b473e
 
     goto/16 :goto_14
 
@@ -3294,7 +3294,7 @@
 
     const v8, -0xa0c01
 
-    const v11, -0x656c48
+    const v11, -0x4b473e
 
     const/16 v10, 0xe
 
@@ -3309,7 +3309,7 @@
     invoke-direct {v0, p0}, Landroid/widget/ScrollView;-><init>(Landroid/content/Context;)V
 
     .line 74
-    const v2, -0xf5f8ec
+    const v2, -0x1000000
 
     invoke-virtual {v0, v2}, Landroid/widget/ScrollView;->setBackgroundColor(I)V
 
