@@ -3,6 +3,7 @@
 ## 4.100.1.3
 
 - **Alsó sáv:** Kezdőlap, Chip, Gaming, Frissítés, Profil. Az Eszközök a Profil oldalon van.
+- **Indítás:** rövid bemutató a logóval és a verzióval.
 - **Profil oldal:** Profilok, Eszközök (Modulkezelő, DSU, Monitor, Naplók stb.) és a készítő neve.
 
 ## 4.100.0.2

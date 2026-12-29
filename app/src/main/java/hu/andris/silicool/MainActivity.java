@@ -234,7 +234,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         tab(openTab);
         pendingUpdate = getIntent().getBooleanExtra("update", false); // értesítésre a frissítési ablak nyílik
         if (!ctl.hasLang()) { ctl.hold = !ctl.engine.ready; chooseLang(); }
-        else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); }
+        else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); splash(); }
         else { ctl.hold = !ctl.engine.ready; openWizard(); }
     }
 
@@ -314,6 +314,45 @@ public final class MainActivity extends Page implements Controller.Listener {
             swatches(k);
         }
         setContentView(k);
+    }
+
+    /** Indításkor rövid bemutató: a logó és a verzió felúszik, majd az egész eltűnik. */
+    private void splash() {
+        final FrameLayout o = new FrameLayout(this);
+        o.setBackgroundColor(0xFF000000);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        TextView logo = new TextView(this);
+        logo.setText("SiliCool");
+        logo.setTextSize(46);
+        logo.setTypeface(Typeface.DEFAULT_BOLD);
+        logo.setTextColor(0xFFFFFFFF);
+        logo.setGravity(Gravity.CENTER);
+        TextView sub = new TextView(this);
+        sub.setText(L.s3("Rendszeroptimalizáló és Teljesítményvezérlő", "System optimizer and performance controller", "Optimizador del sistema y control de rendimiento"));
+        sub.setTextSize(14);
+        sub.setTextColor(0xFFBBBBBB);
+        sub.setGravity(Gravity.CENTER);
+        TextView ver = new TextView(this);
+        ver.setText(version());
+        ver.setTextSize(13);
+        ver.setTypeface(Typeface.DEFAULT_BOLD);
+        ver.setTextColor(0xFFFF2D3A);
+        ver.setGravity(Gravity.CENTER);
+        box.addView(logo);
+        box.addView(sub);
+        box.addView(ver);
+        o.addView(box, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        decor.addView(o, new FrameLayout.LayoutParams(-1, -1));
+        box.setAlpha(0f);
+        box.setScaleX(0.85f);
+        box.setScaleY(0.85f);
+        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).start();
+        o.postDelayed(new Runnable() { @Override public void run() {
+            o.animate().alpha(0f).setDuration(400).withEndAction(new Runnable() { @Override public void run() { decor.removeView(o); } }).start();
+        } }, 1500);
     }
 
     private void openWizard() { wizard = new Wizard(this, ctl); wizard.view.setBackground(Theme.background()); setContentView(wizard.view); }
