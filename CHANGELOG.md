@@ -3,6 +3,7 @@
 ## 4.100.2.0
 
 - **Indítás:** boot animáció (GIF), egyszer lejátszódik indításkor.
+- **Ikon:** új SiliCool app-ikon.
 
 ## 4.100.1.3
 
