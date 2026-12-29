@@ -10,7 +10,11 @@
 - **Témák:** minden téma ideiglenesen ingyenes.
 - **Torch Level és Töltés Hő:** új színpaletta, a működés változatlan.
 - **Javítások:** indítási összeomlás, levágott CPU/RAM-értékek, a frissítési sáv takarása.
-- **Még nincs kész:** a Frissítés ablak elrendezése, a Chip CPU-beállításai (nincs hozzájuk adat), az FPS-érték (nincs élő adat), a DSU Váltó és a Pro változatlan, a Pro-licenc még nincs összekötve.
+- **Még nincs kész:**
+  - A Frissítés ablak fejléce és az Újdonságok kártya még a régi elrendezés.
+  - A Chip CPU-beállítások (governor, frekvenciakorlát, magkezelés) hiányoznak, mert nincs hozzájuk adat.
+  - Az FPS-monitor „–” értéket mutat, mert nincs élő FPS-adat.
+  - A DSU Váltó és a Pro változatlan. A Pro-licenc még nincs összekötve a Pro résszel.
 
 ## 4.100.2.0
 
