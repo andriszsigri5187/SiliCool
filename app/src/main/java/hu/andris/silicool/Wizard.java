@@ -1,5 +1,8 @@
 package hu.andris.silicool;
 
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 
@@ -7,6 +10,8 @@ import android.widget.*;
 final class Wizard {
     private static final int RED = 0xFFFF3B3B, GRAY = 0xFFA4A9B4, WHITE = 0xFFFFFFFF, GREEN = 0xFF4CD07D, YELLOW = 0xFFFFC04D;
     private static final int CHECK = 1;
+    /** Az oldalak ikonjai: ugyanazok, mint a 4.200-as menüsorokon. */
+    private static final int[] ICONS = {R.drawable.i4_home, R.drawable.i4_shield, R.drawable.i4_gauge, R.drawable.i4_cpu, R.drawable.i4_thermal, R.drawable.i4_tools};
     private final String[][] PAGES = {
         {L.s("Szia! 👋", "Hi! 👋"), L.s3("Ezzel az appal beállíthatod, mennyire pörögjön a telefonod chipje.\n\nVálaszd ki, hogyan férjen hozzá a telefonhoz:\n\n•  Root: minden funkció megy (Magisk vagy KernelSU kell hozzá)\n•  Shizuku: root nélkül is megy, de órajelet nem tud állítani. Amihez kevés, oda kiírom: Root szükséges\n\nUtána gyorsan megnézem, mi működik. Az csak olvas, semmit nem állít át.", "This app lets you set how hard your phone's chip works.\n\nChoose how it should access the phone:\n\n•  Root: every feature works (needs Magisk or KernelSU)\n•  Shizuku: works without root, but cannot change clocks. Anything it cannot do is marked Root required\n\nThen I will quickly check what works. That only reads, it changes nothing.", "Con esta app puedes ajustar lo fuerte que trabaja el chip de tu teléfono.\n\nElige cómo accede a tu teléfono:\n\n•  Root: funciona todo (hace falta Magisk o KernelSU)\n•  Shizuku: funciona sin root, pero no puede cambiar la frecuencia. Donde haga falta, lo indicaré: Se necesita root\n\nDespués reviso rápidamente qué funciona. Solo lee; no cambia nada.")},
         {L.s("Ellenőrzés", "Check"), ""},
@@ -45,9 +50,8 @@ final class Wizard {
         page = p;
         box.removeAllViews();
         view.scrollTo(0, 0);
-        box.addView(a.text((p + 1) + " / " + PAGES.length, 13, GRAY, false));
-        box.addView(a.text(PAGES[p][0], 28, WHITE, true));
-        LinearLayout k = a.card(box);
+        header(p);
+        LinearLayout k = newCard();
         if (p == CHECK) fillCheck(k);
         else k.addView(a.text(PAGES[p][1], 16, WHITE, false));
         if (p == 0) deviceCard();
@@ -69,9 +73,79 @@ final class Wizard {
         if (!last && ctl.hasAccess()) add(L.s("Bemutató kihagyása", "Skip tutorial"), false, new Runnable() { @Override public void run() { a.closeWizard(); } });
     }
 
+    /** Fejléc: logó, név, lépésszám, alatta a lépéssáv és a cím az ikonnal. */
+    private void header(int p) {
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(a);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        top.addView(logo, new LinearLayout.LayoutParams(a.px(36), a.px(36)));
+        TextView name = a.text("SiliCool", 15, WHITE, true);
+        name.setPadding(a.px(10), 0, 0, 0);
+        top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView step = a.text((p + 1) + " / " + PAGES.length, 12, Theme.accent(), true);
+        step.setPadding(a.px(12), a.px(6), a.px(12), a.px(6));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(a.px(16));
+        pill.setStroke(a.px(1), Theme.accent());
+        step.setBackground(pill);
+        top.addView(step);
+        box.addView(top, a.wide());
+
+        LinearLayout bar = new LinearLayout(a);
+        for (int i = 0; i < PAGES.length; i++) {
+            View seg = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(a.px(3));
+            g.setColor(i <= p ? Theme.accent() : 0x33FFFFFF);
+            seg.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.px(5), 1);
+            lp.setMargins(a.px(2), 0, a.px(2), 0);
+            bar.addView(seg, lp);
+        }
+        LinearLayout.LayoutParams bp = a.wide();
+        bp.topMargin = a.px(14);
+        box.addView(bar, bp);
+
+        LinearLayout tr = new LinearLayout(a);
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.addView(Ui4.badge(a, ICONS[p], 52), new LinearLayout.LayoutParams(a.px(52), a.px(52)));
+        TextView title = a.text(PAGES[p][0], 26, WHITE, true);
+        title.setPadding(a.px(14), 0, 0, 0);
+        tr.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams tp = a.wide();
+        tp.topMargin = a.px(20);
+        box.addView(tr, tp);
+    }
+
+    /** Kártya az Újdonságok és a Profil kinézetével: sötét üveglap, piros keret. */
+    private LinearLayout newCard() {
+        LinearLayout c = a.col();
+        c.setPadding(a.px(16), a.px(16), a.px(16), a.px(16));
+        Ui4.frame(a, c, false);
+        LinearLayout.LayoutParams p = a.wide();
+        p.topMargin = a.px(14);
+        box.addView(c, p);
+        return c;
+    }
+
+    /** Gomb: a fő gomb a témaszínnel telt, a többi sötét keret. */
+    private void style(Button b, boolean main) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, main
+                ? new int[]{(Theme.solid() & 0x00FFFFFF) | 0xB3000000, (Theme.solid() & 0x00FFFFFF) | 0x40000000}
+                : new int[]{0xF0161214, 0xF00C0B0D});
+        g.setCornerRadius(a.px(16));
+        g.setStroke(a.px(1), (Theme.accent() & 0x00FFFFFF) | (main ? 0xFF000000 : 0x55000000));
+        b.setBackground(g);
+        b.setTextColor(WHITE);
+        b.setTextSize(15);
+        b.setTypeface(main ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        b.setMinHeight(a.px(52));
+    }
+
     private void add(String s, boolean main, final Runnable r) {
         Button b = a.button(s);
-        a.paint(b, main);
+        style(b, main);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
         box.addView(b, a.wide());
     }
@@ -79,7 +153,7 @@ final class Wizard {
     /** Telefon és chip felismerése az első lépésnél, a gombok előtt. Csak olvas. */
     private void deviceCard() {
         Device d = Device.get();
-        LinearLayout c = a.card(box);
+        LinearLayout c = newCard();
         c.addView(a.text(L.s("Telefon ellenőrzése", "Phone check"), 17, WHITE, true));
         c.addView(a.text(d.phone, 16, WHITE, true));
         c.addView(a.text(L.s("Chip: ", "Chip: ") + d.chip + "  •  " + d.cores + L.s(" mag", " cores"), 14, GRAY, false));
@@ -108,6 +182,7 @@ final class Wizard {
             if (ctl.error != null) k.addView(a.text(ctl.error, 14, GRAY, false));
             if (ctl.error != null && ctl.shizuku) {
                 Button s = a.button(L.s("Shizuku megnyitása", "Open Shizuku"));
+                style(s, false);
                 s.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.openShizuku(); } });
                 k.addView(s, a.wide());
             }
@@ -120,6 +195,7 @@ final class Wizard {
         }
         if (results != null && ctl.engine.canWrite() && !ctl.turbo.autoRest) k.addView(a.text(L.s("Az ajánlott beállítás bekapcsolja az Automatát a telefonod chipjéhez igazított profilokkal. Bármikor visszaállítható.", "The recommended setup turns on Auto mode with profiles matched to your chip. You can undo it any time."), 14, WHITE, false));
         Button b = a.button(L.s("Ellenőrzés újra", "Check again"));
+        style(b, false);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { check(); } });
         k.addView(b, a.wide());
     }

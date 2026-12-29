@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.200.0.8
+
+- **Bemutató:** új kinézet (fejléc, lépéssáv, ikonok, kártya- és gombstílus), a szövegek változatlanok.
+- **Egyéb:** a 4.200.0.7 változásai érvényben maradnak, a teljes lista a kiadási jegyzetben van.
+
 ## 4.200.0.7
 
 - **Profil:** a készítő neve javítva: andriszsigri5187.
