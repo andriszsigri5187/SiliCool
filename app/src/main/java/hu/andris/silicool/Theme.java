@@ -25,6 +25,8 @@ final class Theme {
     private static final int SECRET_BRIGHT = 0xFF00E5A0, SECRET_SOLID = 0xFF00805A;
     /** Igaz, ha van érvényes Pro-licenc. Licenc nélkül a Pro-témák zárva maradnak. */
     static boolean proOn;
+    /** Igaz, ha a Pro-témák választhatók (licenc vagy ingyenes időszak). */
+    static boolean proUnlocked() { return proOn || Coins.ALL_FREE; }
     /** A választott Pro-téma indexe, vagy -1, ha nincs (vagy nincs licenc). */
     static int proColor = -1;
 
@@ -34,7 +36,7 @@ final class Theme {
         skin = Math.max(0, Math.min(2, p.getInt("skin", 1)));
         secret = p.getBoolean("secretColor", false);
         proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null;
-        proColor = proOn ? p.getInt("themePro", -1) : -1;
+        proColor = proUnlocked() ? p.getInt("themePro", -1) : -1;
         if (proColor >= PRO_BRIGHT.length) proColor = -1;
     }
     static String proName(int i) {
