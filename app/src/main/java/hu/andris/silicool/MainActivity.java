@@ -316,43 +316,41 @@ public final class MainActivity extends Page implements Controller.Listener {
         setContentView(k);
     }
 
-    /** Indításkor rövid bemutató: a logó és a verzió felúszik, majd az egész eltűnik. */
+    /** Indításkor a boot animáció (GIF) egyszer lejátszódik, majd az egész eltűnik. */
     private void splash() {
+        android.graphics.Movie movie = null;
+        try { movie = android.graphics.Movie.decodeStream(getResources().openRawResource(R.raw.boot_anim)); } catch (RuntimeException ignored) { }
         final FrameLayout o = new FrameLayout(this);
         o.setBackgroundColor(0xFF000000);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        TextView logo = new TextView(this);
-        logo.setText("SiliCool");
-        logo.setTextSize(46);
-        logo.setTypeface(Typeface.DEFAULT_BOLD);
-        logo.setTextColor(0xFFFFFFFF);
-        logo.setGravity(Gravity.CENTER);
-        TextView sub = new TextView(this);
-        sub.setText(L.s3("Rendszeroptimalizáló és Teljesítményvezérlő", "System optimizer and performance controller", "Optimizador del sistema y control de rendimiento"));
-        sub.setTextSize(14);
-        sub.setTextColor(0xFFBBBBBB);
-        sub.setGravity(Gravity.CENTER);
-        TextView ver = new TextView(this);
-        ver.setText(version());
-        ver.setTextSize(13);
-        ver.setTypeface(Typeface.DEFAULT_BOLD);
-        ver.setTextColor(0xFFFF2D3A);
-        ver.setGravity(Gravity.CENTER);
-        box.addView(logo);
-        box.addView(sub);
-        box.addView(ver);
-        o.addView(box, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        if (movie == null || movie.duration() <= 0) return;
+        final int dur = movie.duration();
+        o.addView(new GifView(this, movie), new FrameLayout.LayoutParams(-1, -1));
         decor.addView(o, new FrameLayout.LayoutParams(-1, -1));
-        box.setAlpha(0f);
-        box.setScaleX(0.85f);
-        box.setScaleY(0.85f);
-        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).start();
         o.postDelayed(new Runnable() { @Override public void run() {
             o.animate().alpha(0f).setDuration(400).withEndAction(new Runnable() { @Override public void run() { decor.removeView(o); } }).start();
-        } }, 1500);
+        } }, dur + 200);
+    }
+
+    /** A GIF-et a Movie osztállyal rajzolja, egyszer lejátssza, a képernyőt kitölti. */
+    private static final class GifView extends View {
+        private final android.graphics.Movie movie;
+        private long started = -1;
+        GifView(android.content.Context c, android.graphics.Movie m) { super(c); movie = m; }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            canvas.drawColor(0xFF000000);
+            long now = android.os.SystemClock.uptimeMillis();
+            if (started < 0) started = now;
+            int dur = movie.duration();
+            long t = Math.min(now - started, dur);
+            movie.setTime((int) t);
+            float s = Math.max((float) getWidth() / movie.width(), (float) getHeight() / movie.height());
+            canvas.save();
+            canvas.scale(s, s);
+            movie.draw(canvas, (getWidth() / s - movie.width()) / 2f, (getHeight() / s - movie.height()) / 2f);
+            canvas.restore();
+            if (now - started < dur) postInvalidateOnAnimation();
+        }
     }
 
     private void openWizard() { wizard = new Wizard(this, ctl); wizard.view.setBackground(Theme.background()); setContentView(wizard.view); }

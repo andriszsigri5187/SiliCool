@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.100.2.0
+
+- **Indítás:** boot animáció (GIF), egyszer lejátszódik indításkor.
+
 ## 4.100.1.3
 
 - **Alsó sáv:** Kezdőlap, Chip, Gaming, Frissítés, Profil. Az Eszközök a Profil oldalon van.
