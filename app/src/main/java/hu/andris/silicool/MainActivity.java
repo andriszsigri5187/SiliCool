@@ -726,7 +726,6 @@ public final class MainActivity extends Page implements Controller.Listener {
         mid.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
         mid.addView(center, new LinearLayout.LayoutParams(0, -2, 1.3f));
         mid.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(mid, wide());
 
         // Akkumulátor sor
         LinearLayout bcol = col();
