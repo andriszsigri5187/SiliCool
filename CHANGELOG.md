@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.200.0.7
+
+- **Profil:** a készítő neve javítva: andriszsigri5187.
+- **Egyéb:** az 4.200.0.6 leírása változatlan, a teljes lista a kiadási jegyzetben van.
+
 ## 4.200.0.6
 
 - **Profil:** új Készülék sor (telefon, chip, Android), a részletek a Rendszerinformáció oldalon.

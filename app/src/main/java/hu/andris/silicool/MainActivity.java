@@ -1108,7 +1108,7 @@ public final class MainActivity extends Page implements Controller.Listener {
 
         LinearLayout cr = card(root);
         cr.addView(text(L.s3("Készítette", "Made by", "Creado por"), 12, GRAY, false));
-        cr.addView(text("andriszsigri51871", 16, WHITE, true));
+        cr.addView(text("andriszsigri5187", 16, WHITE, true));
     }
 
     /** A Beállítások tetején: a logó, a név, a verzió és a Pro-jelzés, a képen látható módon. */
