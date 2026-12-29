@@ -4,6 +4,8 @@
 
 - **Indítás:** boot animáció (GIF), egyszer lejátszódik indításkor.
 - **Ikon:** új SiliCool app-ikon.
+- **Indítás:** a boot animáció mp4-ből fut teljes képernyőn.
+- **Stílus (részleges):** sötét üveges kártyák, piros kiemelés, Kezdőlap csempék 4 oszlopban.
 
 ## 4.100.1.3
 

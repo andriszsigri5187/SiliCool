@@ -41,10 +41,11 @@ abstract class Page extends Activity {
     void paintNav(Button b, boolean on) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(26));
-        g.setColor(on ? (Theme.solid() & 0x00FFFFFF) | 0x8C000000 : 0);
-        if (on) g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | 0xB3000000);
+        g.setColors(on ? new int[]{0xFFE8202A, 0xFF8E0E14} : new int[]{0x00000000, 0x00000000});
+        g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        if (on) g.setStroke(px(1), 0xFFFF4A52);
         b.setBackground(g);
-        int c = on ? WHITE : 0xFFB4B8C2;
+        int c = on ? WHITE : 0xFF9AA0AA;
         b.setTextColor(c);
         b.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(on ? Theme.accent() : c));
@@ -53,9 +54,9 @@ abstract class Page extends Activity {
 
     /** Üvegszerű felület: sötétített alap, hogy a színes fényfolt fölött is olvasható maradjon. */
     void glass(View v, int radius) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xF0161214, 0xF00C0B0D});
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xF01A0606, 0xF0080303});
         g.setCornerRadius(px(radius));
-        g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | (Theme.skin == 2 ? 0xFF000000 : 0x55000000));
+        g.setStroke(px(1), (Theme.accent() & 0x00FFFFFF) | (Theme.skin == 2 ? 0xCC000000 : 0x55000000));
         v.setBackground(g);
     }
     LinearLayout card(LinearLayout parent) {

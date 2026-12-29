@@ -316,41 +316,21 @@ public final class MainActivity extends Page implements Controller.Listener {
         setContentView(k);
     }
 
-    /** Indításkor a boot animáció (GIF) egyszer lejátszódik, majd az egész eltűnik. */
+    /** Indításkor a boot animáció (mp4) egyszer lejátszódik, majd az egész eltűnik. */
     private void splash() {
-        android.graphics.Movie movie = null;
-        try { movie = android.graphics.Movie.decodeStream(getResources().openRawResource(R.raw.boot_anim)); } catch (RuntimeException ignored) { }
         final FrameLayout o = new FrameLayout(this);
         o.setBackgroundColor(0xFF000000);
         final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
-        if (movie == null || movie.duration() <= 0) return;
-        final int dur = movie.duration();
-        o.addView(new GifView(this, movie), new FrameLayout.LayoutParams(-1, -1));
+        final android.widget.VideoView v = new android.widget.VideoView(this);
+        v.setVideoURI(android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.boot_anim));
+        o.addView(v, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         decor.addView(o, new FrameLayout.LayoutParams(-1, -1));
-        o.postDelayed(new Runnable() { @Override public void run() {
-            o.animate().alpha(0f).setDuration(400).withEndAction(new Runnable() { @Override public void run() { decor.removeView(o); } }).start();
-        } }, dur + 200);
-    }
-
-    /** A GIF-et a Movie osztállyal rajzolja, egyszer lejátssza, a képernyőt kitölti. */
-    private static final class GifView extends View {
-        private final android.graphics.Movie movie;
-        private long started = -1;
-        GifView(android.content.Context c, android.graphics.Movie m) { super(c); movie = m; }
-        @Override protected void onDraw(android.graphics.Canvas canvas) {
-            canvas.drawColor(0xFF000000);
-            long now = android.os.SystemClock.uptimeMillis();
-            if (started < 0) started = now;
-            int dur = movie.duration();
-            long t = Math.min(now - started, dur);
-            movie.setTime((int) t);
-            float s = Math.max((float) getWidth() / movie.width(), (float) getHeight() / movie.height());
-            canvas.save();
-            canvas.scale(s, s);
-            movie.draw(canvas, (getWidth() / s - movie.width()) / 2f, (getHeight() / s - movie.height()) / 2f);
-            canvas.restore();
-            if (now - started < dur) postInvalidateOnAnimation();
-        }
+        Runnable done = new Runnable() { @Override public void run() {
+            o.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() { @Override public void run() { decor.removeView(o); } }).start();
+        } };
+        v.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() { @Override public void onCompletion(android.media.MediaPlayer mp) { done.run(); } });
+        v.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() { @Override public boolean onError(android.media.MediaPlayer mp, int what, int extra) { decor.removeView(o); return true; } });
+        v.start();
     }
 
     private void openWizard() { wizard = new Wizard(this, ctl); wizard.view.setBackground(Theme.background()); setContentView(wizard.view); }
@@ -713,12 +693,14 @@ public final class MainActivity extends Page implements Controller.Listener {
         activeRow.sub.setTextColor(WHITE);
 
         LinearLayout a = row(root), b = row(root);
-        Ui4.tile(this, a, R.drawable.i4_cpu, "CPU", new Runnable() { @Override public void run() { seg = 0; tab(CONTROL); } });
-        Ui4.tile(this, a, R.drawable.i4_gpu, "GPU", new Runnable() { @Override public void run() { seg = 1; tab(CONTROL); } });
-        Ui4.tile(this, a, R.drawable.i4_thermal, L.s("Hőmérséklet", "Thermal"), new Runnable() { @Override public void run() { seg = 2; tab(CONTROL); } });
-        Ui4.tile(this, b, R.drawable.i4_game, "Gaming", new Runnable() { @Override public void run() { tab(GAMING); } });
-        Ui4.tile(this, b, R.drawable.i4_rocket, L.s("Optimalizálás", "Optimize"), new Runnable() { @Override public void run() { tab(TUNE); } });
-        Ui4.tile(this, b, R.drawable.i4_tools, L.s("Eszközök", "Tools"), new Runnable() { @Override public void run() { tab(TOOLS); } });
+        Ui4.tile(this, a, R.drawable.i4_rocket, "Turbo", new Runnable() { @Override public void run() { tab(TUNE); } });
+        Ui4.tile(this, a, R.drawable.i4_tools, "Tweaks", new Runnable() { @Override public void run() { tab(TOOLS); } });
+        Ui4.tile(this, a, R.drawable.i4_modules, L.s3("Modulok", "Modules", "Módulos"), new Runnable() { @Override public void run() { openModules(); } });
+        Ui4.tile(this, a, R.drawable.i4_reset, L.s3("Tisztítás", "Cleaning", "Limpieza"), new Runnable() { @Override public void run() { tab(TOOLS); } });
+        Ui4.tile(this, b, R.drawable.i4_gauge, "FPS Monitor", new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, FpsPage.class)); } });
+        Ui4.tile(this, b, R.drawable.i4_thermal, L.s3("Charge Monitor", "Charge Monitor", "Monitor de carga"), new Runnable() { @Override public void run() { tab(TOOLS); } });
+        Ui4.tile(this, b, R.drawable.i4_pulse, L.s3("Stressteszt", "Stress test", "Prueba de estrés"), new Runnable() { @Override public void run() { tab(TEST); } });
+        Ui4.tile(this, b, R.drawable.i4_reset, "Backup", new Runnable() { @Override public void run() { tab(SETTINGS); } });
     }
 
     private void buildProfiles(LinearLayout root) {
