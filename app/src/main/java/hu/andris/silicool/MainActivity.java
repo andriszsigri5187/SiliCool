@@ -234,7 +234,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         tab(openTab);
         pendingUpdate = getIntent().getBooleanExtra("update", false); // értesítésre a frissítési ablak nyílik
         if (!ctl.hasLang()) { ctl.hold = !ctl.engine.ready; chooseLang(); }
-        else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); splash(); }
+        else if (ctl.seenIntro() && ctl.hasAccess()) { ctl.hold = false; setContentView(shell); askNotifications(); }
         else { ctl.hold = !ctl.engine.ready; openWizard(); }
     }
 
@@ -314,23 +314,6 @@ public final class MainActivity extends Page implements Controller.Listener {
             swatches(k);
         }
         setContentView(k);
-    }
-
-    /** Indításkor a boot animáció (mp4) egyszer lejátszódik, majd az egész eltűnik. */
-    private void splash() {
-        final FrameLayout o = new FrameLayout(this);
-        o.setBackgroundColor(0xFF000000);
-        final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
-        final android.widget.VideoView v = new android.widget.VideoView(this);
-        v.setVideoURI(android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.boot_anim));
-        o.addView(v, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        decor.addView(o, new FrameLayout.LayoutParams(-1, -1));
-        Runnable done = new Runnable() { @Override public void run() {
-            o.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() { @Override public void run() { decor.removeView(o); } }).start();
-        } };
-        v.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() { @Override public void onCompletion(android.media.MediaPlayer mp) { done.run(); } });
-        v.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() { @Override public boolean onError(android.media.MediaPlayer mp, int what, int extra) { decor.removeView(o); return true; } });
-        v.start();
     }
 
     private void openWizard() { wizard = new Wizard(this, ctl); wizard.view.setBackground(Theme.background()); setContentView(wizard.view); }
