@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.200.0.6
+
+- **Profil:** új Készülék sor (telefon, chip, Android), a részletek a Rendszerinformáció oldalon.
+- **Egyéb:** a 4.200.0.5 leírása változatlan, lásd alább.
+
 ## 4.200.0.5
 
 - **Kezdőlap:** új fejléc, eszközkártya, gyűrűs órajel-kijelző, CPU / GPU / RAM / hőmérséklet kártyák, akkumulátor-sor, gyorscsempék.
