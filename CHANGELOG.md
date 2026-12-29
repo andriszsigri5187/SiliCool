@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.200.0.5
+
+- **Kezdőlap:** új fejléc, eszközkártya, gyűrűs órajel-kijelző, CPU / GPU / RAM / hőmérséklet kártyák, akkumulátor-sor, gyorscsempék.
+- **Gaming:** játékfejléc, statisztika-rács, Játék mód, Játékok kártya, FPS-monitor.
+- **Chip:** Chip Center fejléc, CPU / GPU / NPU / Rendszer szegmensek, Teljesítményvezérlés, CPU-profilok.
+- **Profil és Beállítások:** új elrendezés, Pro-licenc állapot, Beállítások fejléc a logóval és a verzióval.
+- **Alsó sáv:** Kezdőlap, Chip, Gaming, Eszközök, Profil.
+- **Témák:** minden téma ideiglenesen ingyenes.
+- **Torch Level és Töltés Hő:** új színpaletta, a működés változatlan.
+- **Javítások:** indítási összeomlás, levágott CPU/RAM-értékek, a frissítési sáv takarása.
+- **Még nincs kész:** a Frissítés ablak elrendezése, a Chip CPU-beállításai (nincs hozzájuk adat), az FPS-érték (nincs élő adat), a DSU Váltó és a Pro változatlan, a Pro-licenc még nincs összekötve.
+
 ## 4.100.2.0
 
 - **Indítás:** boot animáció (GIF), egyszer lejátszódik indításkor.
