@@ -101,7 +101,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         frame.addView(sh, new FrameLayout.LayoutParams(-1, -1));
         shell = frame;
         LinearLayout root = col();
-        root.setPadding(px(16), px(16), px(16), px(32));
+        root.setPadding(px(16), px(16), px(16), px(150));
         sv.addView(root);
 
         subHead = row(root);
@@ -679,9 +679,8 @@ public final class MainActivity extends Page implements Controller.Listener {
         dev.setPadding(px(14), px(14), px(14), px(14));
         Ui4.frame(this, dev, true);
         View art = new View(this);
-        GradientDrawable ag = new GradientDrawable();
+        GradientDrawable ag = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A0A0A, 0xFF050505});
         ag.setCornerRadius(px(9));
-        ag.setColor(0xFF0B0B0F);
         ag.setStroke(px(2), Theme.accent());
         art.setBackground(ag);
         dev.addView(art, new LinearLayout.LayoutParams(px(40), px(70)));
@@ -700,18 +699,11 @@ public final class MainActivity extends Page implements Controller.Listener {
         dev.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(PROFILE); } });
         root.addView(dev, wide());
 
-        // Gauge a mérőkártyák között: bal CPU és RAM, jobb GPU és hőmérséklet
-        LinearLayout mid = row(root);
-        mid.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout left = col(), right = col();
-        cpuStat = Ui4.stat(this, left, R.drawable.i4_cpu, "CPU");
-        ramStat = Ui4.stat(this, left, R.drawable.i4_modules, "RAM");
-        gpuStat = Ui4.stat(this, right, R.drawable.i4_gpu, "GPU");
-        tempStat = Ui4.stat(this, right, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
-        LinearLayout center = col();
-        center.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Gauge középen, alatta a négy mérőkártya két sorban: így a feliratok és az értékek kiférnek
+        LinearLayout gaugeBox = col();
+        gaugeBox.setGravity(Gravity.CENTER_HORIZONTAL);
         ring = new Ui4.Ring(this, L.s("terhelés", "load"));
-        center.addView(ring, new LinearLayout.LayoutParams(px(170), px(170)));
+        gaugeBox.addView(ring, new LinearLayout.LayoutParams(px(210), px(210)));
         turboPill = text("", 14, WHITE, true);
         turboPill.setGravity(Gravity.CENTER);
         turboPill.setPadding(px(14), px(8), px(14), px(8));
@@ -722,10 +714,18 @@ public final class MainActivity extends Page implements Controller.Listener {
         turboPill.setBackground(tp);
         LinearLayout.LayoutParams tpp = new LinearLayout.LayoutParams(-2, -2);
         tpp.topMargin = px(6);
-        center.addView(turboPill, tpp);
-        mid.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
-        mid.addView(center, new LinearLayout.LayoutParams(0, -2, 1.3f));
-        mid.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
+        gaugeBox.addView(turboPill, tpp);
+        root.addView(gaugeBox, wide());
+        LinearLayout g1 = row(root), g2 = row(root);
+        LinearLayout c1 = col(), c2 = col(), c3 = col(), c4 = col();
+        cpuStat = Ui4.stat(this, c1, R.drawable.i4_cpu, "CPU");
+        gpuStat = Ui4.stat(this, c2, R.drawable.i4_gpu, "GPU");
+        ramStat = Ui4.stat(this, c3, R.drawable.i4_modules, "RAM (GB)");
+        tempStat = Ui4.stat(this, c4, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
+        g1.addView(c1, weight());
+        g1.addView(c2, weight());
+        g2.addView(c3, weight());
+        g2.addView(c4, weight());
 
         // Akkumulátor sor
         LinearLayout bcol = col();
@@ -832,11 +832,11 @@ public final class MainActivity extends Page implements Controller.Listener {
         root.addView(hero, wide());
 
         // Négy mérőkártya: FPS, CPU, GPU, hőmérséklet
-        LinearLayout stats = row(root);
-        gFps = statCell(stats, R.drawable.i4_gauge, "FPS");
-        gCpu = statCell(stats, R.drawable.i4_cpu, "CPU");
-        gGpu = statCell(stats, R.drawable.i4_gpu, "GPU");
-        gTemp = statCell(stats, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
+        LinearLayout g1 = row(root), g2 = row(root);
+        gFps = statCell(g1, R.drawable.i4_gauge, "FPS");
+        gCpu = statCell(g1, R.drawable.i4_cpu, "CPU");
+        gGpu = statCell(g2, R.drawable.i4_gpu, "GPU");
+        gTemp = statCell(g2, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
 
         // Játék mód kapcsoló és a teljesítmény-szintek
         root.addView(label(L.s("Játék mód", "Gaming mode")));
@@ -1029,7 +1029,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         batStat.setText(level < 0 || scale <= 0 ? "–" : (level * 100 / scale) + "%  ·  " + (charging ? L.s("Töltés", "Charging") : L.s("Töltés nincs", "Not charging")));
         ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
         ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mem);
-        ramStat.setText(String.format(L.loc(), "%.1f / %.1f GB", (mem.totalMem - mem.availMem) / 1073741824.0, mem.totalMem / 1073741824.0));
+        ramStat.setText(String.format(L.loc(), "%.1f / %.1f", (mem.totalMem - mem.availMem) / 1073741824.0, mem.totalMem / 1073741824.0));
         gCpu.setText(cpu < 0 ? "–" : cpu + "%");
         gGpu.setText(gpu < 0 ? "–" : gpu + "%");
         gTemp.setText(Float.isNaN(e.cpuTemp) ? "–" : Math.round(e.cpuTemp) + " °C");

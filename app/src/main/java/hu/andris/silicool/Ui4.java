@@ -27,6 +27,18 @@ final class Ui4 {
         v.setBackground(g);
     }
 
+    /** Ikon halvány színes körben: a sorok és a kártyák így jobban elkülönülnek. */
+    static View badge(Page a, int res, int size) {
+        FrameLayout f = new FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor((Theme.accent() & 0x00FFFFFF) | 0x2A000000);
+        f.setBackground(g);
+        int in = Math.round(size * 0.55f);
+        f.addView(icon(a, res, Theme.accent()), new FrameLayout.LayoutParams(a.px(in), a.px(in), Gravity.CENTER));
+        return f;
+    }
+
     /** Egy menüsor: ikon, cím, alcím, a végén nyíl vagy saját elem. Az alcím a visszaadott tömb második eleme. */
     static final class Row {
         LinearLayout view;
@@ -39,7 +51,7 @@ final class Ui4 {
         r.view.setGravity(Gravity.CENTER_VERTICAL);
         r.view.setPadding(a.px(14), a.px(12), a.px(14), a.px(12));
         frame(a, r.view, false);
-        r.view.addView(icon(a, res, Theme.accent()), new LinearLayout.LayoutParams(a.px(30), a.px(30)));
+        r.view.addView(badge(a, res, 40), new LinearLayout.LayoutParams(a.px(40), a.px(40)));
         LinearLayout t = a.col();
         t.setPadding(a.px(14), 0, a.px(8), 0);
         t.addView(r.title = a.text(title, 16, WHITE, true));
@@ -84,13 +96,13 @@ final class Ui4 {
     static TextView stat(Page a, LinearLayout column, int res, String name) {
         LinearLayout s = new LinearLayout(a);
         s.setGravity(Gravity.CENTER_VERTICAL);
-        s.setPadding(a.px(10), a.px(5), a.px(8), a.px(5));
+        s.setPadding(a.px(10), a.px(10), a.px(10), a.px(10));
         frame(a, s, false);
-        s.addView(icon(a, res, Theme.accent()), new LinearLayout.LayoutParams(a.px(22), a.px(22)));
+        s.addView(badge(a, res, 36), new LinearLayout.LayoutParams(a.px(36), a.px(36)));
         LinearLayout t = a.col();
         t.setPadding(a.px(10), 0, 0, 0);
         t.addView(a.text(name, 11, SOFT, false));
-        TextView v = a.text("–", 15, WHITE, true);
+        TextView v = a.text("–", 14, WHITE, true);
         v.setSingleLine(true);
         t.addView(v);
         s.addView(t);
