@@ -46,7 +46,7 @@ public final class MainActivity extends Page implements Controller.Listener {
     private boolean pendingUpdate;
     private boolean checking;
     private StressPage stress;
-    private final Button[] nav = new Button[6];
+    private final Button[] nav = new Button[5];
     private LinearLayout profilePage;
     // oldalak: az első öt az alsó menüsor, a többi a kezdőlapról és az Eszközökből nyílik
     private static final int HOME = 0, CONTROL = 1, MODULES = 2, TOOLS = 3, PROFILES = 4, GAMING = 5, SETTINGS = 6, TEST = 7, TUNE = 8, UPDATE = 9, PROFILE = 10;
@@ -139,9 +139,9 @@ public final class MainActivity extends Page implements Controller.Listener {
         pp.setMargins(px(14), px(4), px(14), px(4));
         sh.addView(pill, pp);
         sh.addView(bar, bp);
-        String[] names = {L.s("Kezdőlap", "Home"), L.s("Chip", "Chip"), L.s("Gaming", "Gaming"), L.s("Profilok", "Profiles"), L.s("Frissítés", "Update"), L.s("Profil", "Profile")};
-        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_game, R.drawable.i4_profiles, R.drawable.i4_bell, R.drawable.i4_user};
-        final int[] targets = {HOME, CONTROL, GAMING, PROFILES, UPDATE, PROFILE};
+        String[] names = {L.s("Kezdőlap", "Home"), L.s("Chip", "Chip"), L.s("Gaming", "Gaming"), L.s("Frissítés", "Update"), L.s("Profil", "Profile")};
+        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_game, R.drawable.i4_bell, R.drawable.i4_user};
+        final int[] targets = {HOME, CONTROL, GAMING, UPDATE, PROFILE};
         for (int i = 0; i < nav.length; i++) {
             final int t = targets[i];
             bar.addView(nav[i] = button(names[i]), weight());
@@ -924,7 +924,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         subTitle.setText(t == CONTROL ? L.s("Vezérlés", "Control") : t == TOOLS ? L.s("Eszközök", "Tools") : t == PROFILES ? L.s("Profilok", "Profiles")
                 : t == GAMING ? "Gaming Center" : t == SETTINGS ? L.s("Beállítások", "Settings") : t == TEST ? L.s("Teszt", "Test") : t == PROFILE ? L.s("Profil", "Profile") : L.s("Optimalizálás", "Optimize"));
         if (t == CONTROL) showSeg();
-        int at = t == HOME || t == TOOLS || t == SETTINGS || t == TEST || t == TUNE ? 0 : t == CONTROL ? 1 : t == GAMING ? 2 : t == PROFILES ? 3 : t == PROFILE ? 5 : -1;
+        int at = t == HOME || t == SETTINGS || t == TEST || t == TUNE ? 0 : t == CONTROL ? 1 : t == GAMING ? 2 : t == PROFILE || t == PROFILES || t == TOOLS ? 4 : -1;
         for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == at);
         mainView.scrollTo(0, 0);
     }
@@ -948,6 +948,13 @@ public final class MainActivity extends Page implements Controller.Listener {
         d.addView(text(level >= Pass.DEV ? L.s("Fejlesztői tesztelő (PRE-BETA)", "Developer tester (PRE-BETA)") : level >= Pass.BETA ? L.s("Béta tesztelő", "Beta tester") : L.s("Nincs tesztelői jóváhagyás", "No tester approval"), 16, WHITE, true));
         root.addView(label(L.s("Beállítások", "Settings")));
         Ui4.row(this, root, R.drawable.i4_gear, L.s("Alkalmazásbeállítások", "App settings"), L.s("Téma, nyelv, mentés", "Theme, language, backup"), new Runnable() { @Override public void run() { tab(SETTINGS); } });
+        root.addView(label(L.s3("Eszközök", "Tools", "Herramientas")));
+        Ui4.row(this, root, R.drawable.i4_profiles, L.s3("Profilok", "Profiles", "Perfiles"), L.s3("Kézi és automatikus profilok", "Manual and automatic profiles", "Perfiles manuales y automáticos"), new Runnable() { @Override public void run() { tab(PROFILES); } });
+        buildTools(root);
+        root.addView(label(L.s3("Készítő", "Creator", "Creador")));
+        LinearLayout cr = card(root);
+        cr.addView(text(L.s3("Készítette", "Made by", "Creado por"), 12, GRAY, false));
+        cr.addView(text("andriszsigri51871", 16, WHITE, true));
     }
 
     /** A harang jelzi, ha van új kiadás. */
