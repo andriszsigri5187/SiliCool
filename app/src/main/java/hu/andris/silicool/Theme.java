@@ -35,7 +35,7 @@ final class Theme {
         gray = p.getBoolean("themeGray", false);
         skin = Math.max(0, Math.min(2, p.getInt("skin", 1)));
         secret = p.getBoolean("secretColor", false);
-        proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null;
+        proOn = Entitlement.pkg(p.getString("proToken", null), System.currentTimeMillis() / 1000L, Entitlement.PUBLIC_KEY) != null || ProCode.accepted(p);
         proColor = proUnlocked() ? p.getInt("themePro", -1) : -1;
         if (proColor >= PRO_BRIGHT.length) proColor = -1;
     }
