@@ -194,9 +194,36 @@ final class Wizard {
             k.addView(a.text(l.substring(t + 1), 14, GRAY, false));
         }
         if (results != null && ctl.engine.canWrite() && !ctl.turbo.autoRest) k.addView(a.text(L.s("Az ajánlott beállítás bekapcsolja az Automatát a telefonod chipjéhez igazított profilokkal. Bármikor visszaállítható.", "The recommended setup turns on Auto mode with profiles matched to your chip. You can undo it any time."), 14, WHITE, false));
+        if (results != null && ctl.hasAccess() && !ctl.shizuku) moduleCard(k);
         Button b = a.button(L.s("Ellenőrzés újra", "Check again"));
         style(b, false);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { check(); } });
+        k.addView(b, a.wide());
+    }
+
+    /** Root mellett a SiliCool rendszeralkalmazás-modulja. Az első indításnál, a root-ellenőrzés után ajánljuk. */
+    private void moduleCard(final LinearLayout k) {
+        k.addView(a.text(L.s3("Rendszeralkalmazás", "System app", "Aplicación del sistema"), 16, WHITE, true));
+        k.addView(a.text(L.s3("Root mellett a SiliCool a rendszerpartícióba kerülhet Magisk-modulként. A modul nem írja a /system-et, a Magisk csatolja. Eltávolítás: töröld a modult a rootkezelőben.", "With root, SiliCool can move into the system partition as a Magisk module. The module does not write /system; Magisk mounts it. To remove it, delete the module in your root manager.", "Con root, SiliCool puede pasar a la partición del sistema como módulo de Magisk. El módulo no escribe en /system; Magisk lo monta. Para quitarlo, borra el módulo en tu gestor de root."), 14, GRAY, false));
+        if (SystemModule.isSystem(a)) {
+            k.addView(a.text(L.s3("Már rendszeralkalmazásként fut.", "Already running as a system app.", "Ya funciona como aplicación del sistema."), 14, GREEN, true));
+            return;
+        }
+        final TextView st = a.text("", 14, GRAY, false);
+        final Button b = a.button(L.s3("Modul telepítése", "Install module", "Instalar módulo"));
+        style(b, true);
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            b.setEnabled(false);
+            st.setTextColor(GRAY);
+            st.setText(L.s3("Telepítés… ne zárd be", "Installing… do not close", "Instalando… no cierres la app"));
+            SystemModule.install(a, new SystemModule.Result() { @Override public void done(boolean ok, String msg) {
+                b.setEnabled(true);
+                st.setTextColor(ok ? GREEN : RED);
+                String head = ok ? L.s3("Telepítve. Indítsd újra a telefont.", "Installed. Restart the phone.", "Instalado. Reinicia el teléfono.") : L.s3("Nem sikerült a telepítés", "Installation failed", "No se pudo instalar");
+                st.setText(msg.isEmpty() ? head : head + "\n" + msg);
+            } });
+        } });
+        k.addView(st);
         k.addView(b, a.wide());
     }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.200.1.0.BETA
+
+- **Rendszeralkalmazás-modul:** root mellett a Bemutató root-ellenőrzés lépésén felajánlja a SiliCool Magisk-modulját (systemless). Eszközön még nincs tesztelve.
+- **Egyéb:** a 4.200.0.10.BETA változásai érvényben maradnak, a teljes lista a kiadási jegyzetben van.
+
 ## 4.200.0.10.BETA
 
 - **DSU Váltó:** GSI betöltésekor automatikus adatterület a szabad helyhez igazítva; ha nem sikerül, a figyelmeztetés leírja, miért.
