@@ -213,6 +213,19 @@ final class Wizard {
         final Button b = a.button(L.s3("Modul telepítése", "Install module", "Instalar módulo"));
         style(b, true);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+            new android.app.AlertDialog.Builder(a)
+                .setTitle(L.s3("Rendszeralkalmazás telepítése?", "Install as a system app?", "¿Instalar como aplicación del sistema?"))
+                .setMessage(L.s3("A SiliCool egy Magisk-modult kap, amit a rootkezelő telepít. A modul a rendszer-alkalmazások közé teszi az appot, a /system-et nem írja át. Telepítés után újra kell indítani a telefont. Eltávolítás: töröld a modult a rootkezelőben.", "SiliCool gets a Magisk module that your root manager installs. It places the app among the system apps and does not rewrite /system. A restart is needed after installing. To remove it, delete the module in your root manager.", "SiliCool recibe un módulo de Magisk que instala tu gestor de root. Coloca la app entre las aplicaciones del sistema y no reescribe /system. Hace falta reiniciar tras instalarlo. Para quitarlo, borra el módulo en tu gestor de root."))
+                .setNegativeButton(L.s3("Mégse", "Cancel", "Cancelar"), null)
+                .setPositiveButton(L.s3("Telepítés", "Install", "Instalar"), new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int w) { startModule(b, st); } })
+                .show();
+        } });
+        k.addView(st);
+        k.addView(b, a.wide());
+    }
+
+    /** A telepítés indítása a megerősítés után. */
+    private void startModule(final Button b, final TextView st) {
             b.setEnabled(false);
             st.setTextColor(GRAY);
             st.setText(L.s3("Telepítés… ne zárd be", "Installing… do not close", "Instalando… no cierres la app"));
@@ -222,9 +235,6 @@ final class Wizard {
                 String head = ok ? L.s3("Telepítve. Indítsd újra a telefont.", "Installed. Restart the phone.", "Instalado. Reinicia el teléfono.") : L.s3("Nem sikerült a telepítés", "Installation failed", "No se pudo instalar");
                 st.setText(msg.isEmpty() ? head : head + "\n" + msg);
             } });
-        } });
-        k.addView(st);
-        k.addView(b, a.wide());
     }
 
     /** Eredmény vagy hiba érkezett. */

@@ -10,8 +10,8 @@ import java.util.zip.*;
 final class ModuleZip {
     static final String ID = "silicool_system";
     static final String PKG = "hu.andris.silicool";
-    static final String VER = "4.200.1.0.BETA";
-    static final int VERCODE = 83;
+    static final String VER = "4.200.1.1.BETA";
+    static final int VERCODE = 84;
     static final String APK = "system/app/SiliCool/SiliCool.apk";
     static final String LOG = "/data/adb/silicool/log.txt";
 
