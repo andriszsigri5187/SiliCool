@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.200.0.10.BETA
+
+- **DSU Váltó:** GSI betöltésekor automatikus adatterület a szabad helyhez igazítva; ha nem sikerül, a figyelmeztetés leírja, miért.
+- **Egyéb:** a 4.200.0.9.BETA változásai érvényben maradnak, a teljes lista a kiadási jegyzetben van.
+
 ## 4.200.0.9.BETA
 
 - **Pro-kód:** a Beállítások Pro kártyáján beírható a PRO- kód, helyben ellenőrzi a kódlistával; sikeres kódnál a Pro aktív.

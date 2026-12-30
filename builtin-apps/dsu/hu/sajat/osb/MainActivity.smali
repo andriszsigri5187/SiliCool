@@ -6028,6 +6028,16 @@
 
     invoke-direct {v4}, Ljava/lang/StringBuilder;-><init>()V
 
+    # Automatikus adatterület (Auto.java): beállítja a userdata-t, és a magyarázatot a szöveg elejére teszi.
+    iget v0, p0, Lhu/sajat/osb/MainActivity;->userdata:I
+    iget-boolean v1, p0, Lhu/sajat/osb/MainActivity;->noRoot:Z
+    invoke-static {p1, p2, p3, v0, v1}, Lhu/sajat/osb/Auto;->gb(Ljava/lang/String;JIZ)I
+    move-result v0
+    iput v0, p0, Lhu/sajat/osb/MainActivity;->userdata:I
+    invoke-static {p1, p2, p3, v1}, Lhu/sajat/osb/Auto;->note(Ljava/lang/String;JZ)Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v4, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
     .line 1585
     invoke-virtual {p1}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
 
