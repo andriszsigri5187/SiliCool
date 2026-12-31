@@ -1,6 +1,8 @@
-# install.sh <file> <system size> <userdata bytes>   — pipes the image into Android's gsi_tool (DSU).
+# install.sh <file> <system size> <userdata bytes> <expected sha256> <confirm>   — pipes the image into Android's gsi_tool (DSU).
 # Order: check everything first, wipe only after that, and go back to stock if the install fails.
-F="$1"; SIZE="$2"; UD="$3"
+# <expected sha256>: the SHA-256 of the raw system.img (inside a zip too), from a trusted list. Missing or wrong: nothing is touched.
+# <confirm>: must be 1, set only after the user has confirmed that the old DSU state will be removed.
+F="$1"; SIZE="$2"; UD="$3"; EXP="$4"; CONF="$5"
 ST="${TMPDIR:-/data/local/tmp}/silicool-dsu-status.$$"
 fail() { echo "HIBA $*"; rm -f "$ST"; exit 1; }
 XZ=""
@@ -11,6 +13,10 @@ hex() { od -An -tx1 | tr -d ' \n'; }
 zip_entry() { unzip -l "$1" 2>/dev/null | awk 'NR>3 && $NF ~ /(^|\/)system\.img$/ {print $NF; exit}'; }
 
 # 1. Everything that can fail is checked here, before the device is touched.
+[ "$CONF" = "1" ] || fail "A korábbi DSU törlését előbb meg kell erősíteni."
+case "$EXP" in ''|*[!0-9a-f]*) fail "Hiányzik vagy hibás az elvárt SHA-256." ;; esac
+[ ${#EXP} -eq 64 ] || fail "Hiányzik vagy hibás az elvárt SHA-256."
+command -v sha256sum >/dev/null 2>&1 || fail "Nincs sha256sum a rendszeren, nem ellenőrizhetem a képet."
 [ -f "$F" ] || fail "Nincs meg a fájl."
 command -v gsi_tool >/dev/null 2>&1 || fail "Ezen a rendszeren nincs gsi_tool."
 case "$SIZE" in ''|*[!0-9]*) fail "Hibás rendszerméret." ;; esac
@@ -38,9 +44,16 @@ M=$(open_it 2>/dev/null | head -c 4 | hex)
 E4=$(open_it 2>/dev/null | head -c 1082 | tail -c 2 | hex)
 ER=$(open_it 2>/dev/null | head -c 1028 | tail -c 4 | hex)
 [ "$E4" = "53ef" ] || [ "$ER" = "e2e1f5e0" ] || fail "Ez nem rendszerkép (se ext4, se erofs)."
+# The SHA-256 of the raw image must match the expected one. Read through the same decompressor as the install.
+GOT=$(open_it 2>/dev/null | sha256sum | cut -d' ' -f1)
+[ "$GOT" = "$EXP" ] || fail "A rendszerkép SHA-256 lenyomata nem egyezik az elvárttal, nem telepítek."
 
-# 2. Only now the old DSU state is removed: a half-finished or earlier loaded system would make the commit fail.
-timeout 180 gsi_tool wipe </dev/null >/dev/null 2>&1 || echo "Figyelem: a korábbi DSU törlése nem sikerült, folytatom."
+# 2. Only now the old DSU state is removed. If that fails, stop here: nothing was installed yet.
+if ! timeout 180 gsi_tool wipe </dev/null >/dev/null 2>&1; then
+  echo "HIBA: a korábbi DSU törlése nem sikerült, a telepítést leállítottam."
+  echo "Állapot: $(timeout 60 gsi_tool status </dev/null 2>&1 | tail -n 2)"
+  exit 1
+fi
 
 # 3. Install. A pipeline only reports its last command, so the decompressor's own exit code is written to a file.
 { open_it; echo $? > "$ST"; } | gsi_tool install --gsi-size "$SIZE" --userdata-size "$UD" --no-reboot 2>&1

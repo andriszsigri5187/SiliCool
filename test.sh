@@ -19,3 +19,4 @@ java -Dstdout.encoding=UTF-8 -cp "$T:$J" hu.andris.silicool.SystemModuleTest
 java -Dstdout.encoding=UTF-8 -cp "$T" hu.andris.silicool.TempLogTest
 java -Dstdout.encoding=UTF-8 -cp "$T:$J" hu.andris.silicool.UpdateLogTest
 java -Dstdout.encoding=UTF-8 -cp "$T:$J" hu.andris.silicool.ApkCheckTest
+sh test/dsu_install_test.sh
