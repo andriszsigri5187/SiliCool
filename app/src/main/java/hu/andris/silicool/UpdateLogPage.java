@@ -18,25 +18,35 @@ public final class UpdateLogPage extends ToolPage {
     @Override String subtitle() { return L.s3("Megjelenési dátumok és újdonságok", "Release dates and what's new", "Fechas de publicación y novedades"); }
     @Override int icon() { return R.drawable.tool_monitor; }
 
+    /** Most csak a készítő látja: a Firestore-szabály és az app is ezt követi. Nyilvános megjelenítés később. */
     @Override void fill() {
         final TextView loading = text(L.s3("Betöltés…", "Loading…", "Cargando…"), 14, GRAY, false);
         root.removeAllViews();
         card(root).addView(loading);
         final Handler ui = new Handler(Looper.getMainLooper());
-        final boolean alpha = ctl().alpha();
-        final int level = ctl().level();
+        final Controller c = ctl();
+        if (!c.cloud.signedIn() || !Owner.UID.equals(c.cloud.uid)) {
+            loading.setText(L.s3("Ez még nem nyilvános. Csak a készítő látja.", "Not public yet. Only the creator can see it.", "Aún no es público. Solo lo ve el creador."));
+            return;
+        }
         new Thread(new Runnable() { @Override public void run() {
             String body = null;
-            try { body = Cloud.readTracker(); } catch (Exception e) { body = null; }
-            if (body == null) { try { body = Updater.get(UpdateLog.URL); } catch (Exception e) { body = null; } }
+            String err = null;
+            try { body = c.cloud.readTracker(); } catch (Exception e) { err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(); }
             final String data = body;
+            final String msg = err;
             ui.post(new Runnable() { @Override public void run() {
                 if (isFinishing()) return;
-                if (data == null) { loading.setText(L.s3("Nem sikerült betölteni. Van internet?", "Could not load it. Are you online?", "No se pudo cargar. ¿Hay internet?")); return; }
-                raw = data;
                 root.removeAllViews();
-                show(UpdateLog.visibleSorted(UpdateLog.parse(data), level, alpha));
+                if (msg != null) {
+                    card(root).addView(text(L.s("Nem sikerült betölteni: ", "Could not load: ") + msg, 14, GRAY, false));
+                } else {
+                    raw = data;
+                    if (data == null) card(root).addView(text(L.s3("Még nincs mentett adat. Szerkesztéssel hozhatod létre.", "No saved data yet. Create it with Edit.", "Aún no hay datos. Créalos con Editar."), 14, WHITE, false));
+                    else show(UpdateLog.sortAll(UpdateLog.parse(data)));
+                }
                 Ui4.row(UpdateLogPage.this, root, R.drawable.i4_user, L.s3("Szerkesztés", "Edit", "Editar"), L.s3("Csak a készítő kulcsával", "Creator key only", "Solo con la clave del creador"), new Runnable() { @Override public void run() { askKey(); } });
+                Ui4.row(UpdateLogPage.this, root, R.drawable.i4_info, L.s3("Alfa kiosztása", "Grant alpha", "Asignar alfa"), L.s3("A botban, a jelentkezőnek", "In the bot, to the applicant", "En el bot, al solicitante"), new Runnable() { @Override public void run() { askGrant(); } });
             } });
         } }).start();
     }
@@ -48,12 +58,37 @@ public final class UpdateLogPage extends ToolPage {
         }
         String last = "";
         for (UpdateLog.Entry e : list) {
-            if (!e.channel.equals(last)) { root.addView(label(e.channel)); last = e.channel; }
+            if (!e.channel.equals(last)) {
+                root.addView(label(e.channel));
+                last = e.channel;
+                UpdateLog.Entry next = UpdateLog.nextPlanned(list, e.channel);
+                if (next != null) root.addView(text(L.s3("Következő: ", "Next: ", "Siguiente: ") + next.version + " · " + next.date, 13, GRAY, false));
+            }
             LinearLayout c = card(root);
-            c.addView(text(e.version + "   " + e.date, 16, WHITE, true));
+            String tag = e.planned ? "   · " + L.s3("tervezett", "planned", "previsto") : "";
+            c.addView(text(e.version + "   " + e.date + tag, 16, WHITE, true));
             String note = L.s3(e.hu, e.en, e.es);
             c.addView(text(note.isEmpty() ? "—" : note, 14, GRAY, false));
         }
+    }
+
+    /** Megnyitja a botot, és előre kitölti a kiosztást a jelentkező felhasználónevével. A kiadást a bot végzi. */
+    private void askGrant() {
+        final EditText u = new EditText(this);
+        u.setSingleLine(true);
+        u.setHint("felhasznalonev");
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(L.s3("Alfa kiosztása", "Grant alpha", "Asignar alfa"))
+            .setMessage(L.s3("A bot megnyílik, és a jelentkező nevére kiadja a kulcsot. A Start gombot kell megnyomnod.", "The bot opens and issues the key to that applicant. Press Start.", "Se abre el bot y emite la clave a ese solicitante. Pulsa Start."))
+            .setView(u)
+            .setPositiveButton(L.s("Tovább", "Continue"), new android.content.DialogInterface.OnClickListener() { @Override public void onClick(android.content.DialogInterface d, int w) {
+                String name = u.getText().toString().trim().replace("@", "").toLowerCase(java.util.Locale.ROOT);
+                if (!name.matches("[a-z0-9_]{3,32}")) { Toast.makeText(UpdateLogPage.this, L.s("Ez nem jó felhasználónév", "Not a valid username"), Toast.LENGTH_LONG).show(); return; }
+                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(Tester.BOT + "kiad_ALFA_" + name))); }
+                catch (android.content.ActivityNotFoundException ex) { Toast.makeText(UpdateLogPage.this, L.s("Nem tudtam megnyitni a Telegramot", "Could not open Telegram"), Toast.LENGTH_LONG).show(); }
+            } })
+            .setNegativeButton(L.s("Mégse", "Cancel"), null)
+            .show();
     }
 
     private void askKey() {

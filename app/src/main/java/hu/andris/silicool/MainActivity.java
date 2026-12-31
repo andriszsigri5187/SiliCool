@@ -91,6 +91,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         coins.adopt(Theme.color, Theme.gray);
         if (coins.daily(Coins.today())) Toast.makeText(this, L.s3("+" + Coins.DAILY + " coin a mai bejelentkezésért", "+" + Coins.DAILY + " coins for signing in today", "+" + Coins.DAILY + " monedas por iniciar sesión hoy"), Toast.LENGTH_SHORT).show();
         TempSampler.schedule(this);
+        maybeAskAlfa();
         level = ctl.level();
         ScrollView sv = new ScrollView(this);
         LinearLayout sh = col();
@@ -246,6 +247,41 @@ public final class MainActivity extends Page implements Controller.Listener {
     SharedPreferences prefs() { return getSharedPreferences("cc", 0); }
     String version() {
         return UpdateJob.version(this);
+    }
+
+    /**
+     * Frissítés után, egyszer verziónként: a PRE-BETA (fejlesztői) tesztelőktől az alfa-kulcsot kéri.
+     * A kulcsot a készítő privátban küldi. Ugyanaz a kulcs, mint a belépőkód (ALFA-XXXX-XXXX-XXXX).
+     */
+    private void maybeAskAlfa() {
+        if (ctl.level() < Pass.DEV || ctl.alpha()) return;
+        if (version().equals(prefs().getString("alfaAsked", ""))) return;
+        prefs().edit().putString("alfaAsked", version()).apply();
+        final EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setHint("ALFA-XXXX-XXXX-XXXX");
+        e.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(24) });
+        new AlertDialog.Builder(this)
+            .setTitle(L.s("Alfa kulcs", "Alpha key"))
+            .setMessage(L.s("Frissítés után az alfát csak a kapott kulccsal próbálhatod ki. A kulcsot a készítő küldi privátban.",
+                    "After an update you can try the alpha only with the key you received. The creator sends it to you privately."))
+            .setView(e)
+            .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                final String key = e.getText().toString();
+                new Thread(new Runnable() { @Override public void run() {
+                    String msg;
+                    try {
+                        ctl.enter(key);
+                        msg = ctl.alpha() ? L.s("Alfa feloldva", "Alpha unlocked") : L.s("Nem jó kulcs", "Wrong key");
+                    } catch (Exception ex) {
+                        msg = L.s("Nem sikerült ellenőrizni, van internet?", "Could not check it, are you online?");
+                    }
+                    final String out = msg;
+                    runOnUiThread(new Runnable() { @Override public void run() { if (!isDestroyed()) Toast.makeText(MainActivity.this, out, Toast.LENGTH_LONG).show(); } });
+                } }).start();
+            } })
+            .setNegativeButton(L.s("Mégse", "Cancel"), null)
+            .show();
     }
 
     /** Az ág neve a fejlécben: ALFA, PRE-BETA, BETA vagy STABLE. */
@@ -706,6 +742,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         dev.addView(text("›", 22, GRAY, false));
         dev.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(PROFILE); } });
         root.addView(dev, wide());
+        Ui4.row(this, root, R.drawable.i4_info, L.s3("Frissítés-követő", "Update tracker", "Seguimiento de actualizaciones"), L.s3("Kiadások dátuma és újdonságai", "Release dates and what's new", "Fechas de publicación y novedades"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, UpdateLogPage.class)); } });
 
         // Gauge középen, alatta a négy mérőkártya két sorban: így a feliratok és az értékek kiférnek
         LinearLayout gaugeBox = col();

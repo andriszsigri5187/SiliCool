@@ -95,9 +95,10 @@ final class Cloud {
 
     private String name() { return "projects/" + PROJECT + "/databases/(default)/documents/users/" + uid; }
     private static String trackerName() { return "projects/" + PROJECT + "/databases/(default)/documents/tracker/updates"; }
-    /** A közös frissítés-követő szövege a Firestore-ból; null, ha még nincs mentés. Mindenki olvashatja. */
-    static String readTracker() throws IOException, JSONException {
-        try { return new JSONObject(twice(STORE + trackerName(), null, null, "")).getJSONObject("fields").getJSONObject("json").getString("stringValue"); }
+    /** A frissítés-követő szövege a Firestore-ból; null, ha még nincs mentés. Csak a készítő fiókjával olvasható (most nem nyilvános). */
+    String readTracker() throws IOException, JSONException {
+        if (!signedIn()) throw new CloudException("SIGNED_OUT");
+        try { return new JSONObject(twice(STORE + trackerName(), null, null, token())).getJSONObject("fields").getJSONObject("json").getString("stringValue"); }
         catch (CloudException e) { if (e.code.equals("HTTP 404")) return null; throw e; }
     }
     /** Csak a készítő fiókjával sikerül; a Firestore-szabály a többit visszautasítja. */

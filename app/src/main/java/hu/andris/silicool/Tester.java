@@ -37,6 +37,12 @@ final class Tester {
             k.addView(b, a.wide());
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Account.login(a, ctl); } });
         }
+        if (level == Pass.DEV && !ctl.alpha() && !p) {
+            Button ab = a.button(L.s("Alfa kulcs kérése", "Request an alpha key"));
+            a.paint(ab, false);
+            k.addView(ab, a.wide());
+            ab.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.link(BOT + "alfa"); } });
+        }
         for (int l = Pass.BETA; l <= Pass.DEV; l++) {
             if (l <= ctl.code()) continue;
             final int want = l;
