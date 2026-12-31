@@ -56,6 +56,7 @@ public final class MainActivity extends Page implements Controller.Listener {
     private TextView subTitle, cpuStat, gpuStat, batStat, ramStat, legend, badge, tempStat, turboPill;
     private TextView gFps, gCpu, gGpu, gTemp, gPill;
     private Ui4.Ring ring;
+    private MiniRing cpuRing, gpuRing, ramRing;
     private Ui4.LoadChart loads;
     private Ui4.Row activeRow, turboRow, autoRow;
     private Button[] segs;
@@ -729,9 +730,16 @@ public final class MainActivity extends Page implements Controller.Listener {
         dt.addView(text("Android " + Build.VERSION.RELEASE, 12, GRAY, false));
         dt.addView(text(dv.chip, 13, WHITE, false));
         dev.addView(dt, new LinearLayout.LayoutParams(0, -2, 1));
-        ring = new Ui4.Ring(this, L.s("terhelés", "load"));
-        dev.addView(ring, new LinearLayout.LayoutParams(px(110), px(110)));
         root.addView(dev, wide());
+        ring = new Ui4.Ring(this, "CPU"); // a refreshHome ezt is kezeli; a képernyőn nincs, csak nem marad null
+        cpuRing = new MiniRing(this, Theme.accent());
+        gpuRing = new MiniRing(this, Theme.accent());
+        ramRing = new MiniRing(this, Theme.accent());
+        LinearLayout rings = row(root);
+        rings.setGravity(Gravity.CENTER);
+        rings.addView(ringCol("CPU", cpuRing), weight());
+        rings.addView(ringCol("GPU", gpuRing), weight());
+        rings.addView(ringCol("RAM", ramRing), weight());
 
         // Turbo-állapot pill (a refreshHome tölti)
         turboPill = text("", 14, WHITE, true);
@@ -745,19 +753,16 @@ public final class MainActivity extends Page implements Controller.Listener {
         root.addView(turboPill, wide());
 
         // CPU / GPU / RAM / hőmérséklet / akkumulátor
-        LinearLayout st1 = row(root), st2 = row(root);
-        LinearLayout c1 = col(), c2 = col(), c3 = col(), c4 = col();
-        cpuStat = Ui4.stat(this, c1, R.drawable.i4_cpu, "CPU");
-        gpuStat = Ui4.stat(this, c2, R.drawable.i4_gpu, "GPU");
-        ramStat = Ui4.stat(this, c3, R.drawable.i4_modules, "RAM (GB)");
+        LinearLayout hidden = col(); // a refreshHome által írt értékek, a körök mutatják őket
+        cpuStat = Ui4.stat(this, hidden, R.drawable.i4_cpu, "CPU");
+        gpuStat = Ui4.stat(this, hidden, R.drawable.i4_gpu, "GPU");
+        ramStat = Ui4.stat(this, hidden, R.drawable.i4_modules, "RAM (GB)");
+        LinearLayout st1 = row(root);
+        LinearLayout c4 = col(), bcol = col();
         tempStat = Ui4.stat(this, c4, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
-        st1.addView(c1, weight());
-        st1.addView(c2, weight());
-        st2.addView(c3, weight());
-        st2.addView(c4, weight());
-        LinearLayout bcol = col();
         batStat = Ui4.stat(this, bcol, R.drawable.i4_plug, L.s("Akkumulátor", "Battery"));
-        root.addView(bcol, wide());
+        st1.addView(c4, weight());
+        st1.addView(bcol, weight());
         loads = new Ui4.LoadChart(this);
         legend = text("", 12, GRAY, false);
 
@@ -780,12 +785,36 @@ public final class MainActivity extends Page implements Controller.Listener {
         Ui4.tile(this, t1, R.drawable.i4_cpu, L.s("Stressz", "Stress"), new Runnable() { @Override public void run() { tab(TEST); } });
         Ui4.tile(this, t1, R.drawable.i4_modules, L.s("Modulok", "Modules"), new Runnable() { @Override public void run() { openModules(); } });
         Ui4.tile(this, t2, R.drawable.i4_tools, L.s("Összes eszköz", "All tools"), new Runnable() { @Override public void run() { tab(TOOLS); } });
-        Ui4.tile(this, t2, R.drawable.i4_profiles, L.s("Presetek", "Presets"), new Runnable() { @Override public void run() { tab(PROFILES); } });
         Ui4.tile(this, t2, R.drawable.i4_reset, L.s("Frissítés", "Update"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
 
         // Frissítési sáv
         Ui4.Row up = Ui4.row(this, root, R.drawable.i4_reset, "SiliCool " + channelName(), L.s("Frissítések keresése és letöltése", "Check and download updates"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
         Ui4.frame(this, up.view, true);
+
+        // SelfCheck és Presetek kártyák
+        LinearLayout cards = row(root);
+        LinearLayout scBox = col(), prBox = col();
+        Ui4.frame(this, scBox, true);
+        Ui4.frame(this, prBox, true);
+        scBox.setPadding(px(12), px(12), px(12), px(12));
+        prBox.setPadding(px(12), px(12), px(12), px(12));
+        scBox.addView(text(L.s("Rendszerellenőrzés", "System check"), 15, WHITE, true));
+        scBox.addView(text("SelfCheck", 12, GRAY, false));
+        scBox.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, InfoPage.class).putExtra(InfoPage.KIND, InfoPage.SECURITY)); } });
+        prBox.addView(text("Presetek", 15, WHITE, true));
+        prBox.addView(text(L.s("Gyors profilok", "Quick profiles"), 12, GRAY, false));
+        prBox.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(PROFILES); } });
+        cards.addView(scBox, weight());
+        cards.addView(prBox, weight());
+    }
+
+    /** Körös mérő alatt a felirat, egy oszlopban. */
+    private LinearLayout ringCol(String name, View v) {
+        LinearLayout c = col();
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(v, new LinearLayout.LayoutParams(px(96), px(96)));
+        c.addView(text(name, 12, GRAY, false));
+        return c;
     }
 
     private void buildHome(LinearLayout root) {
@@ -1186,6 +1215,8 @@ public final class MainActivity extends Page implements Controller.Listener {
         int cpu = -1, gpu = -1;
         if (e.ready) for (Engine.Domain d : e.domains) if (d.gpu) gpu = d.usage; else cpu = Math.max(cpu, d.usage);
         ring.set(cpu);
+        if (cpuRing != null) cpuRing.set(cpu);
+        if (gpuRing != null) gpuRing.set(gpu);
         cpuStat.setText(cpu < 0 ? "–" : cpu + "%");
         gpuStat.setText(gpu < 0 ? "–" : gpu + "%");
         tempStat.setText(Float.isNaN(e.cpuTemp) ? "–" : Math.round(e.cpuTemp) + " °C");
@@ -1197,6 +1228,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
         ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mem);
         ramStat.setText(String.format(L.loc(), "%.1f / %.1f", (mem.totalMem - mem.availMem) / 1073741824.0, mem.totalMem / 1073741824.0));
+        if (ramRing != null) ramRing.set((int) ((mem.totalMem - mem.availMem) * 100 / Math.max(1, mem.totalMem)));
         gCpu.setText(cpu < 0 ? "–" : cpu + "%");
         gGpu.setText(gpu < 0 ? "–" : gpu + "%");
         gTemp.setText(Float.isNaN(e.cpuTemp) ? "–" : Math.round(e.cpuTemp) + " °C");
