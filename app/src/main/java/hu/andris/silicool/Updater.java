@@ -59,6 +59,8 @@ final class Updater {
         /** Kiadás dátuma (ÉÉÉÉ-HH-NN) és az APK mérete bájtban; ha nem ismert, üres, illetve 0. */
         String date = "";
         long size;
+        /** A közzétett APK SHA-256 lenyomata (64 hex), ha van; különben üres. */
+        String digest = "";
         Release(String version, String notes, String url) { this(version, notes, url, ""); }
         /** apk: a telepíthető APK közvetlen címe a GitHubról, vagy üres, ha nincs ilyen. */
         Release(String version, String notes, String url, String apk) { this.version = version; this.notes = notes; this.url = url; this.apk = apk; }
@@ -106,6 +108,7 @@ final class Updater {
                 String d = o.optString("published_at", "");
                 best.date = d.length() >= 10 ? d.substring(0, 10) : "";
                 best.size = apkSize(o.optJSONArray("assets"), v);
+                best.digest = ApkCheck.digest(o.optJSONArray("assets"), v);
             }
         }
         return best;

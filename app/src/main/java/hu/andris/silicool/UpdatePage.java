@@ -186,7 +186,13 @@ final class UpdatePage {
             try {
                 java.io.File f = UpdateInstaller.download(a, r.apk, r.version, p);
                 got[0] = true;
-                err = UpdateInstaller.check(a, f);
+                if (!r.digest.matches("[0-9a-f]{64}")) {
+                    err = L.s("Ehhez a kiadáshoz nincs közzétett SHA-256, ezért nem telepítem.", "This release has no published SHA-256, so I won't install it.");
+                } else if (!r.digest.equals(ApkCheck.sha256(f))) {
+                    err = L.s("A letöltött fájl SHA-256 lenyomata nem egyezik a kiadásével, ezért nem telepítem.", "The downloaded file's SHA-256 does not match the release, so I won't install it.");
+                } else {
+                    err = UpdateInstaller.check(a, f);
+                }
                 if (err != null) f.delete(); // rossz fájl ne maradjon meg a következő próbánál
                 else if (!(a.prefs().getBoolean("updSilent", false) && !ctl.shizuku && UpdateInstaller.silent(a, f))) {
                     UpdateInstaller.install(a, f); // a telepítő a teljes fájlt már megkapta (fsync), törölhető

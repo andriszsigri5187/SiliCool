@@ -17,6 +17,17 @@ final class ApkCheck {
         return s.toString();
     }
 
+    /** A kiadás asset-listájából a SiliCool-<verzió>.apk SHA-256 „digest” mezője (64 hex), vagy üres szöveg. */
+    static String digest(JSONArray assets, String version) {
+        for (int k = 0; assets != null && k < assets.length(); k++) {
+            JSONObject x = assets.optJSONObject(k);
+            if (x == null || !x.optString("name").equals("SiliCool-" + version + ".apk")) continue;
+            String d = x.optString("digest", "");
+            if (d.matches("sha256:[0-9a-f]{64}")) return d.substring(7);
+        }
+        return "";
+    }
+
     /** A releases API válaszából a SiliCool-<verzió>.apk „digest” mezője, vagy null. */
     static String published(String json, String version) throws JSONException {
         JSONArray a = new JSONArray(json);
