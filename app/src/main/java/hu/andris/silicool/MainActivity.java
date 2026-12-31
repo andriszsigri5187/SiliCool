@@ -143,9 +143,12 @@ public final class MainActivity extends Page implements Controller.Listener {
         pp.setMargins(px(14), px(4), px(14), px(4));
         sh.addView(pill, pp);
         sh.addView(bar, bp);
-        String[] names = {L.s("Kezdőlap", "Home"), L.s("Chip", "Chip"), L.s("Gaming", "Gaming"), L.s("Eszközök", "Tools"), L.s("Profil", "Profile")};
-        int[] icons = {R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_game, R.drawable.i4_tools, R.drawable.i4_user};
-        final int[] targets = {HOME, CONTROL, GAMING, TOOLS, PROFILE};
+        boolean newNav = prefs().getBoolean("newLook", false);
+        String[] names = newNav ? new String[]{L.s("Kezdőlap", "Home"), L.s("Eszközök", "Tools"), L.s("Játékok", "Games"), L.s("Profilok", "Profiles"), L.s("Beállítások", "Settings")}
+                : new String[]{L.s("Kezdőlap", "Home"), L.s("Chip", "Chip"), L.s("Gaming", "Gaming"), L.s("Eszközök", "Tools"), L.s("Profil", "Profile")};
+        int[] icons = newNav ? new int[]{R.drawable.i4_home, R.drawable.i4_tools, R.drawable.i4_game, R.drawable.i4_profiles, R.drawable.i4_gear}
+                : new int[]{R.drawable.i4_home, R.drawable.i4_cpu, R.drawable.i4_game, R.drawable.i4_tools, R.drawable.i4_user};
+        final int[] targets = newNav ? new int[]{HOME, TOOLS, GAMING, PROFILES, SETTINGS} : new int[]{HOME, CONTROL, GAMING, TOOLS, PROFILE};
         for (int i = 0; i < nav.length; i++) {
             final int t = targets[i];
             bar.addView(nav[i] = button(names[i]), weight());
@@ -1252,7 +1255,9 @@ public final class MainActivity extends Page implements Controller.Listener {
         subTitle.setText(t == CONTROL ? L.s("Vezérlés", "Control") : t == TOOLS ? L.s("Eszközök", "Tools") : t == PROFILES ? L.s("Profilok", "Profiles")
                 : t == GAMING ? "Gaming Center" : t == SETTINGS ? L.s("Beállítások", "Settings") : t == TEST ? L.s("Teszt", "Test") : t == PROFILE ? L.s("Profil", "Profile") : L.s("Optimalizálás", "Optimize"));
         if (t == CONTROL) showSeg();
-        int at = t == HOME || t == SETTINGS || t == TEST || t == TUNE ? 0 : t == CONTROL ? 1 : t == GAMING ? 2 : t == TOOLS ? 3 : t == PROFILE || t == PROFILES ? 4 : -1;
+        int at;
+        if (prefs().getBoolean("newLook", false)) at = t == HOME ? 0 : t == TOOLS || t == TEST ? 1 : t == GAMING ? 2 : t == PROFILES || t == PROFILE ? 3 : t == SETTINGS ? 4 : -1;
+        else at = t == HOME || t == SETTINGS || t == TEST || t == TUNE ? 0 : t == CONTROL ? 1 : t == GAMING ? 2 : t == TOOLS ? 3 : t == PROFILE || t == PROFILES ? 4 : -1;
         for (int i = 0; i < nav.length; i++) paintNav(nav[i], i == at);
         mainView.scrollTo(0, 0);
     }
