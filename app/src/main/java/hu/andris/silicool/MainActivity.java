@@ -90,6 +90,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         Coins coins = CoinStore.of(prefs());
         coins.adopt(Theme.color, Theme.gray);
         if (coins.daily(Coins.today())) Toast.makeText(this, L.s3("+" + Coins.DAILY + " coin a mai bejelentkezésért", "+" + Coins.DAILY + " coins for signing in today", "+" + Coins.DAILY + " monedas por iniciar sesión hoy"), Toast.LENGTH_SHORT).show();
+        TempSampler.schedule(this);
         level = ctl.level();
         ScrollView sv = new ScrollView(this);
         LinearLayout sh = col();
@@ -899,7 +900,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         Ui4.row(this, root, icon, title, sub, new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, InfoPage.class).putExtra(InfoPage.KIND, kind)); } });
     }
 
-    private static final int PICK_BACKUP = 41;
+    private static final int PICK_BACKUP = 41, PICK_AVATAR = 42;
 
     private void backup() {
         try { Toast.makeText(this, Downloads.save(this, "silicool-mentes", ".json", "application/json", LocalBackup.export(ctl.snapshot(), prefs().getAll())), Toast.LENGTH_LONG).show(); }
@@ -913,6 +914,13 @@ public final class MainActivity extends Page implements Controller.Listener {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == PICK_AVATAR) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                try { saveAvatar(data.getData()); refreshProfile(); }
+                catch (Exception e) { Toast.makeText(this, L.s("Ez nem kép", "This is not an image"), Toast.LENGTH_LONG).show(); }
+            }
+            return;
+        }
         if (request != PICK_BACKUP || result != RESULT_OK || data == null || data.getData() == null) return;
         try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
             java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -1058,20 +1066,79 @@ public final class MainActivity extends Page implements Controller.Listener {
         mainView.scrollTo(0, 0);
     }
 
+    /** A helyi profilkép (256×256 PNG), vagy null, ha nincs. */
+    private android.graphics.Bitmap avatarBitmap() {
+        java.io.File f = new java.io.File(getFilesDir(), "avatar.png");
+        return f.exists() ? android.graphics.BitmapFactory.decodeFile(f.getPath()) : null;
+    }
+
+    /** A kiválasztott képből négyzetet vág, 256 képpontra kicsinyíti, és csak a telefonon menti. */
+    private void saveAvatar(android.net.Uri uri) throws java.io.IOException {
+        android.graphics.Bitmap src;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) { src = android.graphics.BitmapFactory.decodeStream(in); }
+        if (src == null) throw new java.io.IOException("nem kép");
+        int s = Math.min(src.getWidth(), src.getHeight());
+        android.graphics.Bitmap sq = android.graphics.Bitmap.createBitmap(src, (src.getWidth() - s) / 2, (src.getHeight() - s) / 2, s, s);
+        android.graphics.Bitmap out = android.graphics.Bitmap.createScaledBitmap(sq, 256, 256, true);
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "avatar.png"))) {
+            out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
+    private void pickAvatar() {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK_AVATAR); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, L.s("Nem tudtam megnyitni", "Could not open it"), Toast.LENGTH_LONG).show(); }
+    }
+
+    /** Felhasználónév: helyben, legfeljebb 20 karakter. */
+    private void askName() {
+        final EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(20) });
+        e.setText(prefs().getString("profName", ""));
+        new AlertDialog.Builder(this)
+            .setTitle(L.s("Felhasználónév", "Username"))
+            .setView(e)
+            .setPositiveButton(L.s("Mentés", "Save"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                prefs().edit().putString("profName", e.getText().toString().trim()).apply();
+                refreshProfile();
+            } })
+            .setNegativeButton(L.s("Mégse", "Cancel"), null)
+            .show();
+    }
+
+    private void refreshProfile() {
+        if (profilePage == null) return;
+        profilePage.removeAllViews();
+        buildProfile(profilePage);
+    }
+
     /** Profil oldal, a képen látható felépítéssel: avatar, fiók, licenc, beállítások, készítő. */
     private void buildProfile(LinearLayout root) {
         LinearLayout hero = col();
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
-        ImageView av = Ui4.icon(this, R.drawable.i4_user, WHITE);
-        av.setPadding(px(22), px(22), px(22), px(22));
         GradientDrawable circ = new GradientDrawable();
         circ.setShape(GradientDrawable.OVAL);
         circ.setColor(0xFF0B0B0F);
         circ.setStroke(px(2), Theme.accent());
+        android.graphics.Bitmap pic = avatarBitmap();
+        ImageView av;
+        if (pic != null) {
+            av = new ImageView(this);
+            av.setImageBitmap(pic);
+            av.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            av.setClipToOutline(true);
+            av.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        } else {
+            av = Ui4.icon(this, R.drawable.i4_user, WHITE);
+            av.setPadding(px(22), px(22), px(22), px(22));
+        }
         av.setBackground(circ);
+        av.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { pickAvatar(); } });
         hero.addView(av, new LinearLayout.LayoutParams(px(104), px(104)));
         String mail = prefs().getString("cloudMail", "");
-        TextView who = text(mail.isEmpty() ? L.s("Nincs bejelentkezve", "Not signed in") : mail, 20, WHITE, true);
+        String nick = prefs().getString("profName", "");
+        TextView who = text(!nick.isEmpty() ? nick : mail.isEmpty() ? L.s("Nincs bejelentkezve", "Not signed in") : mail, 20, WHITE, true);
         who.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-2, -2);
         wp.topMargin = px(12);
@@ -1093,6 +1160,9 @@ public final class MainActivity extends Page implements Controller.Listener {
         Ui4.Row beta = Ui4.row(this, acc, R.drawable.i4_user, "BETA program", L.s("Korai build-ek, új funkciók tesztelése", "Early builds, testing new features"), null);
         beta.end.setText(level >= Pass.BETA ? L.s("Csatlakozva", "Joined") : L.s("Nincs", "None"));
         Ui4.row(this, acc, R.drawable.i4_reset, "Cloud (Firebase)", L.s("Szinkronizálás, biztonsági mentés", "Sync, backup"), new Runnable() { @Override public void run() { tab(SETTINGS); } });
+        Ui4.row(this, acc, R.drawable.i4_user, L.s("Felhasználónév", "Username"), nick.isEmpty() ? L.s("Nincs beállítva", "Not set") : nick, new Runnable() { @Override public void run() { askName(); } });
+        Ui4.row(this, acc, R.drawable.i4_user, L.s("Profilkép", "Profile picture"), L.s("Csak a telefonodon marad", "Stays on your phone"), new Runnable() { @Override public void run() { pickAvatar(); } });
+        Ui4.row(this, acc, R.drawable.tool_monitor, L.s("Hőmérséklet-napló", "Temperature log"), L.s("Óránkénti mérés, napi, heti, havi átlag", "Hourly readings, daily, weekly and monthly averages"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, TempPage.class)); } });
 
         root.addView(label(L.s("Beállítások", "Settings")));
         LinearLayout set = card(root);

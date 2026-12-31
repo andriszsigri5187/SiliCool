@@ -48,6 +48,13 @@
         <activity android:name=".MonitorPage" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".FpsPage" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".InfoPage" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".TempPage" android:exported="false" android:screenOrientation="portrait" />
+        <receiver android:name=".TempSampler$Receiver" android:exported="false">
+            <intent-filter>
+                <action android:name="hu.andris.silicool.TEMP_SAMPLE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <activity android:name="hu.andris.silicool.pro.MainActivity" android:exported="false" android:label="SiliCool Pro" android:icon="@drawable/tool_stats" android:taskAffinity="hu.andris.silicool.pro" android:screenOrientation="portrait" android:theme="@style/App.Purple" />
         <receiver android:name="hu.andris.silicool.pro.Feed" android:exported="false" />
         <!-- Beépített appok: külön feladatban futnak, hogy a SiliCool megnyitása ne zárja be őket -->

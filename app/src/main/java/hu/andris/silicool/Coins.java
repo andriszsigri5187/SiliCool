@@ -16,8 +16,8 @@ final class Coins {
         void putBool(String k, boolean v);
     }
 
-    /** Ideiglenesen minden téma ingyenes: a zárat csak a felület oldja fel, a vásárlás logikája változatlan. */
-    static final boolean ALL_FREE = true;
+    /** Coin rendszer: a zárt témák coinért vehetők (ár: PRICE). Ha true, minden ingyen. */
+    static final boolean ALL_FREE = false;
     static final int DAILY = 2, USE = 1, USE_MAX = 3, FEEDBACK = 5, JOIN = 10, PRICE = 10;
     /** Bit a zárt tételekhez: 1..5 a színek, 6 a szürke háttér. A 0-s bit a piros, az ingyen. */
     static final int GRAY_BIT = 6;
