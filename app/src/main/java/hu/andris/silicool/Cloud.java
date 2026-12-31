@@ -94,6 +94,17 @@ final class Cloud {
     static void reset(String mail) throws IOException, JSONException { auth("sendOobCode", new JSONObject().put("requestType", "PASSWORD_RESET").put("email", mail)); }
 
     private String name() { return "projects/" + PROJECT + "/databases/(default)/documents/users/" + uid; }
+    private static String trackerName() { return "projects/" + PROJECT + "/databases/(default)/documents/tracker/updates"; }
+    /** A közös frissítés-követő szövege a Firestore-ból; null, ha még nincs mentés. Mindenki olvashatja. */
+    static String readTracker() throws IOException, JSONException {
+        try { return new JSONObject(twice(STORE + trackerName(), null, null, "")).getJSONObject("fields").getJSONObject("json").getString("stringValue"); }
+        catch (CloudException e) { if (e.code.equals("HTTP 404")) return null; throw e; }
+    }
+    /** Csak a készítő fiókjával sikerül; a Firestore-szabály a többit visszautasítja. */
+    void writeTracker(String json) throws IOException, JSONException {
+        if (json.length() > LIMIT) throw new CloudException("TOO_BIG");
+        commit(new JSONObject().put("update", new JSONObject().put("name", trackerName()).put("fields", new JSONObject().put("json", new JSONObject().put("stringValue", json)))));
+    }
     /** A mentett szöveg, vagy null, ha még nincs mentés. */
     String load() throws IOException, JSONException {
         try { return new JSONObject(twice(STORE + name(), null, null, token())).getJSONObject("fields").getJSONObject("data").getString("stringValue"); }

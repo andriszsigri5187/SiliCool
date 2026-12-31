@@ -336,6 +336,8 @@ final class Controller {
     /** Van tesztelői kód, de még nincs belépve: addig a tesztelői rész zárva. */
     boolean pending() { return code() > Pass.STABLE && !cloud.signedIn(); }
     int level() { return pending() ? Pass.STABLE : code(); }
+    /** Alfa-tesztelő: ALFA- kóddal és most is belépve. */
+    boolean alpha() { return !pending() && prefs.getBoolean("passAlpha", false) && code() >= Pass.DEV; }
 
     private void loadCloud() {
         Cloud c = new Cloud();
@@ -406,7 +408,7 @@ final class Controller {
         if (c.isEmpty()) return Pass.STABLE;
         String list = Updater.get(Updater.TESTERS), h = Pass.hash(c);
         if (!Pass.listed(list, h)) return Pass.STABLE;
-        prefs.edit().putString("passHash", h).putInt("passLevel", Pass.level(c)).putLong("updLast", 0).apply();
+        prefs.edit().putString("passHash", h).putInt("passLevel", Pass.level(c)).putBoolean("passAlpha", Pass.isAlpha(c)).putLong("updLast", 0).apply();
         if (Pass.level(c) < Pass.DEV) engine.early = false;
         loadOver();
         return Pass.level(c);
@@ -416,7 +418,7 @@ final class Controller {
         if (code() == Pass.STABLE) return false;
         try { return !Pass.listed(Updater.get(Updater.TESTERS), prefs.getString("passHash", "")); } catch (Exception e) { return false; }
     }
-    void leave() { signOut(); prefs.edit().remove("passHash").remove("passLevel").remove("early").putLong("updLast", 0).apply(); engine.early = false; loadOver(); }
+    void leave() { signOut(); prefs.edit().remove("passHash").remove("passLevel").remove("passAlpha").remove("early").putLong("updLast", 0).apply(); engine.early = false; loadOver(); }
 
     /** Az átírt profilok csak fejlesztői szinten élnek; kilépéskor megmaradnak, de nem hatnak. */
     private void loadOver() {

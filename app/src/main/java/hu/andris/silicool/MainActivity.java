@@ -248,6 +248,13 @@ public final class MainActivity extends Page implements Controller.Listener {
         return UpdateJob.version(this);
     }
 
+    /** Az ág neve a fejlécben: ALFA, PRE-BETA, BETA vagy STABLE. */
+    String channelName() {
+        if (ctl.alpha()) return "ALFA";
+        int c = channel();
+        return c >= Pass.DEV ? "PRE-BETA" : c >= Pass.BETA ? "BETA" : "STABLE";
+    }
+
     void checkUpdate(final boolean manual) {
         long last = prefs().getLong("updLast", 0), now = System.currentTimeMillis();
         boolean resuming = !prefs().getString("updResume", "").isEmpty(); // fagyás után: a félbemaradt letöltést mindenképp folytatni kell
@@ -647,7 +654,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         TextView tt = text("", 22, WHITE, true);
         tt.setText(title);
         nameRow.addView(tt);
-        TextView ver = text("v4.2 BETA", 11, WHITE, true);
+        TextView ver = text("v4.2 · " + channelName(), 11, WHITE, true);
         ver.setPadding(px(8), px(3), px(8), px(3));
         GradientDrawable vb = new GradientDrawable();
         vb.setCornerRadius(px(10));
@@ -1163,6 +1170,7 @@ public final class MainActivity extends Page implements Controller.Listener {
         Ui4.row(this, acc, R.drawable.i4_user, L.s("Felhasználónév", "Username"), nick.isEmpty() ? L.s("Nincs beállítva", "Not set") : nick, new Runnable() { @Override public void run() { askName(); } });
         Ui4.row(this, acc, R.drawable.i4_user, L.s("Profilkép", "Profile picture"), L.s("Csak a telefonodon marad", "Stays on your phone"), new Runnable() { @Override public void run() { pickAvatar(); } });
         Ui4.row(this, acc, R.drawable.tool_monitor, L.s("Hőmérséklet-napló", "Temperature log"), L.s("Óránkénti mérés, napi, heti, havi átlag", "Hourly readings, daily, weekly and monthly averages"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, TempPage.class)); } });
+        Ui4.row(this, acc, R.drawable.i4_info, L.s3("Frissítés-követő", "Update tracker", "Seguimiento de actualizaciones"), L.s3("Dátumok és újdonságok csatornánként", "Dates and what's new per channel", "Fechas y novedades por canal"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, UpdateLogPage.class)); } });
 
         root.addView(label(L.s("Beállítások", "Settings")));
         LinearLayout set = card(root);

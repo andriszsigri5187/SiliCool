@@ -9,6 +9,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Frissítés-követő: mindenki olvashatja, csak a készítő fiókja írhatja.
+    match /tracker/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == "0E0FjxcmISaxwqgzg9QHfVU14WQ2";
+    }
     // A users/{uid} coin-mezőit a következő lépésben, a coin-műveletekkel együtt zárjuk.
   }
 }

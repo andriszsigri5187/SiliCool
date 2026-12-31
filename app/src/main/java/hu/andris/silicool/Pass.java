@@ -14,11 +14,16 @@ public final class Pass {
     public static final int STABLE = 0, BETA = 1, DEV = 2, CREATOR = 3;
     public static final String[] TAG = {"", "BETA", "DEV", "KESZ"};
     private static final String A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // összetéveszthető jelek nélkül
-    private static final Pattern CODE = Pattern.compile("(BETA|DEV|KESZ)[\\s-]*([A-HJ-NP-Z2-9]{4})[\\s-]*([A-HJ-NP-Z2-9]{4})[\\s-]*([A-HJ-NP-Z2-9]{4})(?![A-Z0-9])");
+    private static final Pattern CODE = Pattern.compile("(ALFA|BETA|DEV|KESZ)[\\s-]*([A-HJ-NP-Z2-9]{4})[\\s-]*([A-HJ-NP-Z2-9]{4})[\\s-]*([A-HJ-NP-Z2-9]{4})(?![A-Z0-9])");
 
-    public static String create(int level) {
+    public static String create(int level) { return create(TAG[level]); }
+
+    /** Alfa kulcs: DEV szintű, plusz az alfa-jelző. Csak a készítő adja ki. */
+    public static String createAlpha() { return create("ALFA"); }
+
+    private static String create(String tag) {
         SecureRandom r = new SecureRandom();
-        StringBuilder s = new StringBuilder(TAG[level]);
+        StringBuilder s = new StringBuilder(tag);
         for (int i = 0; i < 12; i++) { if (i % 4 == 0) s.append('-'); s.append(A.charAt(r.nextInt(32))); }
         return s.toString();
     }
@@ -28,8 +33,10 @@ public final class Pass {
         return m.find() ? m.group(1) + "-" + m.group(2) + "-" + m.group(3) + "-" + m.group(4) : "";
     }
     public static int level(String code) {
-        return code.startsWith("KESZ-") ? CREATOR : code.startsWith("DEV-") ? DEV : code.startsWith("BETA-") ? BETA : STABLE;
+        return code.startsWith("KESZ-") ? CREATOR : code.startsWith("DEV-") || code.startsWith("ALFA-") ? DEV : code.startsWith("BETA-") ? BETA : STABLE;
     }
+    /** Az alfa-jelző: csak az ALFA- kódú, DEV szintű tesztelőnek van. */
+    public static boolean isAlpha(String code) { return code.startsWith("ALFA-"); }
 
     /** Szándékosan lassú lenyomat, hogy próbálgatással se lehessen kitalálni a kódot. */
     public static String hash(String code) throws GeneralSecurityException {

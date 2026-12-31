@@ -49,6 +49,7 @@
         <activity android:name=".FpsPage" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".InfoPage" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".TempPage" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".UpdateLogPage" android:exported="false" android:screenOrientation="portrait" />
         <receiver android:name=".TempSampler$Receiver" android:exported="false">
             <intent-filter>
                 <action android:name="hu.andris.silicool.TEMP_SAMPLE" />
