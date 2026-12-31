@@ -405,6 +405,13 @@ public final class MainActivity extends Page implements Controller.Listener {
             recreate();
         } });
 
+        final Ui4.Row[] nl = new Ui4.Row[1];
+        nl[0] = Ui4.row(this, root, R.drawable.i4_gear, L.s("Új kinézet", "New look"), L.s("Főoldal új elrendezéssel (azonnal alkalmazza)", "Home screen with the new layout (applied at once)"), new Runnable() { @Override public void run() {
+            boolean on = !prefs().getBoolean("newLook", false);
+            prefs().edit().putBoolean("newLook", on).apply();
+            recreate();
+        } });
+        Ui4.toggle(this, nl[0], prefs().getBoolean("newLook", false));
         root.addView(label(L.s("Megjelenés", "Appearance")));
         root.addView(text(L.s("Válassz kiemelőszínt az appnak.", "Pick an accent color for the app."), 14, 0xFFD5D8DF, false));
         swatches(card(root));
@@ -674,7 +681,115 @@ public final class MainActivity extends Page implements Controller.Listener {
         updWin = null;
     }
 
+    /** Új főoldal (Beállítások → Új kinézet). Ugyanazokat a mezőket tölti, mint a régi, mert a refreshHome ezekre hivatkozik. */
+    private void buildHomeNew(LinearLayout root) {
+        LinearLayout top = row(root);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        top.addView(logo, new LinearLayout.LayoutParams(px(44), px(44)));
+        LinearLayout n = col();
+        n.setPadding(px(10), 0, 0, 0);
+        android.text.SpannableString title = new android.text.SpannableString("SiliCool 4.2");
+        title.setSpan(new android.text.style.ForegroundColorSpan(Theme.accent()), 9, 12, 0);
+        TextView tt = text("", 22, WHITE, true);
+        tt.setText(title);
+        n.addView(tt);
+        TextView pill = text(channelName(), 11, WHITE, true);
+        pill.setPadding(px(8), px(3), px(8), px(3));
+        GradientDrawable pb = new GradientDrawable();
+        pb.setCornerRadius(px(10));
+        pb.setColor(0x33FFFFFF);
+        pill.setBackground(pb);
+        n.addView(pill);
+        top.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+        FrameLayout bell = new FrameLayout(this);
+        ImageView bi = Ui4.icon(this, R.drawable.i4_bell, WHITE);
+        bi.setPadding(px(8), px(8), px(8), px(8));
+        bell.addView(bi, new FrameLayout.LayoutParams(px(40), px(40)));
+        bell.addView(badge = text("●", 12, Theme.accent(), true), new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT));
+        badge.setVisibility(View.GONE);
+        bell.setContentDescription(L.s("Frissítés", "Update"));
+        bell.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { openUpdateWindow(); } });
+        top.addView(bell);
+        ImageView gear = Ui4.icon(this, R.drawable.i4_gear, WHITE);
+        gear.setPadding(px(8), px(8), px(8), px(8));
+        gear.setContentDescription(L.s("Beállítások", "Settings"));
+        gear.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(SETTINGS); } });
+        top.addView(gear, new LinearLayout.LayoutParams(px(40), px(40)));
+
+        // Eszközkártya: a telefon, a chip, és a CPU-terhelés gyűrűje
+        final Device dv = Device.get();
+        LinearLayout dev = new LinearLayout(this);
+        dev.setGravity(Gravity.CENTER_VERTICAL);
+        dev.setPadding(px(14), px(14), px(14), px(14));
+        Ui4.frame(this, dev, true);
+        LinearLayout dt = col();
+        dt.addView(text(dv.phone, 18, WHITE, true));
+        dt.addView(text("Android " + Build.VERSION.RELEASE, 12, GRAY, false));
+        dt.addView(text(dv.chip, 13, WHITE, false));
+        dev.addView(dt, new LinearLayout.LayoutParams(0, -2, 1));
+        ring = new Ui4.Ring(this, L.s("terhelés", "load"));
+        dev.addView(ring, new LinearLayout.LayoutParams(px(110), px(110)));
+        root.addView(dev, wide());
+
+        // Turbo-állapot pill (a refreshHome tölti)
+        turboPill = text("", 14, WHITE, true);
+        turboPill.setGravity(Gravity.CENTER);
+        turboPill.setPadding(px(14), px(8), px(14), px(8));
+        GradientDrawable tp = new GradientDrawable();
+        tp.setCornerRadius(px(20));
+        tp.setColor(0x33000000 | (Theme.accent() & 0x00FFFFFF));
+        tp.setStroke(px(1), Theme.accent());
+        turboPill.setBackground(tp);
+        root.addView(turboPill, wide());
+
+        // CPU / GPU / RAM / hőmérséklet / akkumulátor
+        LinearLayout st1 = row(root), st2 = row(root);
+        LinearLayout c1 = col(), c2 = col(), c3 = col(), c4 = col();
+        cpuStat = Ui4.stat(this, c1, R.drawable.i4_cpu, "CPU");
+        gpuStat = Ui4.stat(this, c2, R.drawable.i4_gpu, "GPU");
+        ramStat = Ui4.stat(this, c3, R.drawable.i4_modules, "RAM (GB)");
+        tempStat = Ui4.stat(this, c4, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"));
+        st1.addView(c1, weight());
+        st1.addView(c2, weight());
+        st2.addView(c3, weight());
+        st2.addView(c4, weight());
+        LinearLayout bcol = col();
+        batStat = Ui4.stat(this, bcol, R.drawable.i4_plug, L.s("Akkumulátor", "Battery"));
+        root.addView(bcol, wide());
+        loads = new Ui4.LoadChart(this);
+        legend = text("", 12, GRAY, false);
+
+        // Aktív profil sáv
+        activeRow = Ui4.row(this, root, R.drawable.i4_game, L.s("Aktív profil", "Active profile"), "", new Runnable() { @Override public void run() { tab(PROFILES); } });
+        Ui4.frame(this, activeRow.view, true);
+        activeRow.sub.setTextColor(WHITE);
+
+        // Üzemmódok: Turbo → Gaming Turbo, Eco → Eco profil, Kézi → Chip vezérlés, Játék → Játék profil
+        LinearLayout modes = row(root);
+        Ui4.tile(this, modes, R.drawable.i4_game, "Turbo", new Runnable() { @Override public void run() { tab(GAMING); } });
+        Ui4.tile(this, modes, R.drawable.i4_balance, "Eco", new Runnable() { @Override public void run() { choose(Engine.ECO); } });
+        Ui4.tile(this, modes, R.drawable.i4_tools, L.s("Kézi", "Manual"), new Runnable() { @Override public void run() { seg = 0; tab(CONTROL); } });
+        Ui4.tile(this, modes, R.drawable.i4_rocket, L.s("Játék", "Game"), new Runnable() { @Override public void run() { choose(Engine.GAMING); } });
+
+        // Gyors eszközök
+        LinearLayout t1 = row(root), t2 = row(root);
+        Ui4.tile(this, t1, R.drawable.i4_thermal, L.s("Hőmérséklet", "Temperature"), new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, TempPage.class)); } });
+        Ui4.tile(this, t1, R.drawable.i4_pulse, "FPS Monitor", new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, FpsPage.class)); } });
+        Ui4.tile(this, t1, R.drawable.i4_cpu, L.s("Stressz", "Stress"), new Runnable() { @Override public void run() { tab(TEST); } });
+        Ui4.tile(this, t1, R.drawable.i4_modules, L.s("Modulok", "Modules"), new Runnable() { @Override public void run() { openModules(); } });
+        Ui4.tile(this, t2, R.drawable.i4_tools, L.s("Összes eszköz", "All tools"), new Runnable() { @Override public void run() { tab(TOOLS); } });
+        Ui4.tile(this, t2, R.drawable.i4_profiles, L.s("Presetek", "Presets"), new Runnable() { @Override public void run() { tab(PROFILES); } });
+        Ui4.tile(this, t2, R.drawable.i4_reset, L.s("Frissítés", "Update"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
+
+        // Frissítési sáv
+        Ui4.Row up = Ui4.row(this, root, R.drawable.i4_reset, "SiliCool " + channelName(), L.s("Frissítések keresése és letöltése", "Check and download updates"), new Runnable() { @Override public void run() { openUpdateWindow(); } });
+        Ui4.frame(this, up.view, true);
+    }
+
     private void buildHome(LinearLayout root) {
+        if (prefs().getBoolean("newLook", false)) { buildHomeNew(root); return; }
         // Fejléc: logó, SiliCool 4.2 BETA, harang és beállítások
         LinearLayout top = row(root);
         top.setGravity(Gravity.CENTER_VERTICAL);
