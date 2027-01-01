@@ -23,9 +23,12 @@ final class UpdatePage {
     private final Controller ctl;
     private final TextView status, percent, info, notes, fixes, meta;
     private final UpdateBar bar;
-    private final Button main, pause, skip;
-    private final LinearLayout notesCard, infoCard;
+    private final Button main, pause, skip, topAction;
+    private final LinearLayout notesCard, infoCard, bottom;
     private Updater.Release release;
+    private TextView channelLine;
+    private View infoLabel;
+    private TextView detailNotes, detailFixes, detailOld, detailNew; // az Újdonságok ablak saját szövegei
 
     UpdatePage(MainActivity act, Controller c) {
         a = act;
@@ -38,29 +41,68 @@ final class UpdatePage {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(body);
         view.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout bottom = a.col();
+        LinearLayout fixedBottom = a.col();
+        fixedBottom.setPadding(a.px(16), a.px(8), a.px(16), a.px(12));
+        view.addView(fixedBottom, a.wide());
+        bottom = a.col();
         bottom.setPadding(a.px(16), a.px(8), a.px(16), a.px(12));
-        view.addView(bottom, a.wide());
+        // 5.0: a gomb és az újdonságok a részletes ablakban vannak (lásd detailView)
 
-        ImageView logo = new ImageView(a);
-        logo.setImageResource(R.drawable.icon);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.px(84), a.px(84));
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.topMargin = a.px(18);
-        body.addView(logo, lp);
-
-        body.addView(center(a.text("SiliCool", 26, WHITE, true)), a.wide());
-        body.addView(center(a.text(a.version(), 17, GRAY, false)), a.wide());
-        body.addView(center(a.text(Device.get().phone + " · " + Device.get().chip, 14, GRAY, false)), a.wide());
-        status = center(a.text("", 17, Theme.accent(), true));
-        body.addView(status, a.wide());
+        // 5.0: appkártya felül: logó, név, csatorna és állapot
+        LinearLayout appCard = a.card(body);
+        appCard.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.openUpdateDetail(); } });
+        LinearLayout ar = a.row(appCard);
+        ar.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView alogo = new android.widget.ImageView(a);
+        alogo.setImageResource(R.drawable.icon);
+        ar.addView(alogo, new LinearLayout.LayoutParams(a.px(64), a.px(64)));
+        LinearLayout atxt = a.col();
+        atxt.setPadding(a.px(14), 0, a.px(8), 0);
+        atxt.addView(a.text("SiliCool", 20, WHITE, true));
+        channelLine = a.text("", 13, GRAY, false);
+        atxt.addView(channelLine);
+        ar.addView(atxt, new LinearLayout.LayoutParams(0, -2, 1));
+        status = a.text("", 14, Theme.accent(), true);
+        status.setPadding(a.px(10), a.px(4), a.px(10), a.px(4));
+        ar.addView(status);
         meta = center(a.text("", 14, GRAY, false));
         body.addView(meta, a.wide());
+        // 5.0: témakörös változásnapló, ikonokkal és felsorolással
+        boolean en0 = L.code().equals("en");
+        boolean es0 = L.code().equals("es");
+        LinearLayout sec = a.card(body);
+        sec.addView(a.text(L.s3("Változásnapló", "Changelog", "Registro de cambios"), 18, WHITE, true));
+        for (int i = 0; i < History.SECTIONS.length; i++) {
+            String[] sr = History.SECTIONS[i];
+            LinearLayout line = a.row(sec);
+            line.setGravity(Gravity.TOP);
+            line.setPadding(a.px(12), a.px(12), a.px(12), a.px(12));
+            Ui4.frame(a, line, false);
+            android.graphics.drawable.GradientDrawable tg = new android.graphics.drawable.GradientDrawable();
+            tg.setCornerRadius(a.px(14));
+            tg.setColor(History.SECTION_COLORS[i]);
+            FrameLayout tile = new FrameLayout(a);
+            tile.setBackground(tg);
+            tile.addView(Ui4.icon(a, History.SECTION_ICONS[i], WHITE), new FrameLayout.LayoutParams(a.px(30), a.px(30), Gravity.CENTER));
+            line.addView(tile, new LinearLayout.LayoutParams(a.px(44), a.px(44)));
+            LinearLayout col = a.col();
+            col.setPadding(a.px(12), 0, 0, 0);
+            col.addView(a.text(sr[en0 ? 1 : es0 ? 2 : 0], 16, WHITE, true));
+            for (String b : (en0 ? sr[4] : es0 ? sr[5] : sr[3]).split("\\|")) {
+                col.addView(a.text("•  " + b, 13, GRAY, false));
+            }
+            line.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        }
         // Mi frissül: a verzió és a „Mi változott” rész a tetején, a letöltés alatta, a gomb lent.
         notesCard = a.card(body);
+        body.removeView(notesCard);
         notes = a.text("", 14, WHITE, false);
         notesCard.addView(notes);
         fixes = a.text("", 14, WHITE, false);
+        detailNotes = a.text("", 15, WHITE, false);
+        detailFixes = a.text("", 15, WHITE, false);
+        detailOld = a.text("", 16, WHITE, true);
+        detailNew = a.text("", 16, WHITE, true);
         notesCard.addView(fixes);
         skip = a.button(L.s("Ezt a verziót kihagyom", "Skip this version"));
         skip.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { skipRelease(); } });
@@ -71,6 +113,12 @@ final class UpdatePage {
         body.addView(bar, a.wide());
         info = center(a.text("", 14, GRAY, false));
         body.addView(info, a.wide());
+        // 5.0: a frissítés gomb a kártyák felett van, nem kell a kártyákra koppintani
+        topAction = a.button("");
+        topAction.setTextSize(17);
+        topAction.setPadding(a.px(16), a.px(16), a.px(16), a.px(16));
+        topAction.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { onMain(); } });
+        fixedBottom.addView(topAction, a.wide());
 
         main = a.button("");
         main.setTextSize(17);
@@ -82,11 +130,11 @@ final class UpdatePage {
         pause.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { togglePause(); } });
         bottom.addView(pause, a.wide());
 
-        body.addView(a.label(L.s("Információ", "Information")), a.wide());
+        infoLabel = a.label(L.s("Információ", "Information")); // a részletes ablakban lesz (detailView)
         infoCard = a.card(body);
+        body.removeView(infoCard); // a részletes ablakban lesz (detailView)
+        infoCard.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.openUpdateDetail(); } });
 
-        body.addView(center(a.text(L.s("Megnyitáskor és kb. 5 percenként a háttérben is megnézi a GitHubon, van-e új verzió, és értesítést küld róla. Alvó telefonnál a rendszer ritkíthatja. Adatot nem küld a telefonodról, és nem telepít magától.",
-            "Looks for a new version on GitHub when you open the app and about every 5 minutes in the background, and notifies you. The system may do it less often while the phone sleeps. It sends no data from your phone and never installs by itself."), 13, GRAY, false)), a.wide());
 
         refresh();
     }
@@ -122,24 +170,79 @@ final class UpdatePage {
         if (downloading) return; // a letöltés a saját állapotát mutatja
         showDownloading(false);
         status.setTextColor(Theme.accent());
+        detailOld.setText(a.version());
+        channelLine.setText(L.s("Csatorna: ", "Channel: ") + chName());
         if (release != null) {
             status.setText(L.s("Új verzió érhető el: ", "New version available: ") + release.version);
+            detailNew.setText(release.version);
             main.setText(L.s("Letöltés és telepítés", "Download and install"));
             String n = Updater.notes(release.notes, L.code());
             String[] parts = Updater.split(n);
-            notes.setText(parts[0].isEmpty() ? "" : L.s("Újdonságok:", "New:") + "\n" + parts[0]);
-            fixes.setText(parts[1].isEmpty() ? "" : "\n" + L.s("Hibajavítások:", "Fixes:") + "\n" + parts[1]);
+            setNotes(parts[0].isEmpty() ? "" : L.s("Újdonságok:", "New:") + "\n" + parts[0]);
+            setFixes(parts[1].isEmpty() ? "" : "\n" + L.s("Hibajavítások:", "Fixes:") + "\n" + parts[1]);
             meta.setText((release.date.isEmpty() ? "" : L.s("Dátum: ", "Date: ") + release.date + "  ·  ")
                 + (release.size > 0 ? L.s("Méret: ", "Size: ") + UpdatePolicy.mb(release.size) + "  ·  " : "")
                 + L.s("Csatorna: ", "Channel: ") + chName());
         } else {
             meta.setText(L.s("Csatorna: ", "Channel: ") + chName());
             status.setText(L.s("Naprakész", "Up to date"));
+            setNotes(L.s("Ez a legújabb verzió: ", "You have the latest version: ") + a.version());
+            setFixes("");
+            detailNew.setText(a.version());
             main.setText(L.s("Frissítések keresése", "Check for updates"));
         }
         a.paint(main, true);
+        topAction.setText(main.getText());
+        a.paint(topAction, true);
         a.updateBadge(release != null);
         buildInfo();
+    }
+
+    private LinearLayout versionBox(String caption, TextView value) {
+        LinearLayout b = a.col();
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        b.setPadding(a.px(12), a.px(12), a.px(12), a.px(12));
+        Ui4.frame(a, b, false);
+        b.addView(a.text(caption, 12, GRAY, false));
+        if (value.getParent() != null) ((ViewGroup) value.getParent()).removeView(value);
+        b.addView(value);
+        return b;
+    }
+
+    private void setNotes(String s) { notes.setText(s); detailNotes.setText(s); }
+    private void setFixes(String s) { fixes.setText(s); detailFixes.setText(s); }
+
+    /** A részletes ablak tartalma: újdonságok, és alul a frissítés gomb. A fő ablakból nyílik. */
+    LinearLayout detailView() {
+        LinearLayout d = a.col();
+        ScrollView sc = new ScrollView(a);
+        LinearLayout inner = a.col();
+        inner.setPadding(a.px(16), 0, a.px(16), 0);
+        sc.addView(inner);
+        // jelenlegi → új verzió, Xiaomi-szerűen
+        LinearLayout pair = a.row(inner);
+        pair.setGravity(Gravity.CENTER_VERTICAL);
+        pair.addView(versionBox(L.s("Jelenlegi verzió", "Current version"), detailOld), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView arrow = a.text("→", 20, GRAY, false);
+        arrow.setGravity(Gravity.CENTER);
+        pair.addView(arrow, new LinearLayout.LayoutParams(a.px(36), -2));
+        pair.addView(versionBox(L.s("Új verzió", "New version"), detailNew), new LinearLayout.LayoutParams(0, -2, 1));
+        // ideiglenesen: az Információ rész a részletes ablakban van
+        if (infoLabel.getParent() != null) ((ViewGroup) infoLabel.getParent()).removeView(infoLabel);
+        if (infoCard.getParent() != null) ((ViewGroup) infoCard.getParent()).removeView(infoCard);
+        LinearLayout card = a.card(inner);
+        if (detailNotes.getParent() != null) ((ViewGroup) detailNotes.getParent()).removeView(detailNotes);
+        if (detailFixes.getParent() != null) ((ViewGroup) detailFixes.getParent()).removeView(detailFixes);
+        card.addView(detailNotes);
+        card.addView(detailFixes);
+        if (skip.getParent() != null) ((ViewGroup) skip.getParent()).removeView(skip);
+        card.addView(skip, a.wide());
+        inner.addView(infoLabel, a.wide());
+        inner.addView(infoCard, a.wide());
+        d.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (bottom.getParent() != null) ((ViewGroup) bottom.getParent()).removeView(bottom);
+        d.addView(bottom, a.wide());
+        return d;
     }
 
     /** Az aktív csatorna neve, a MainActivity szerint. */
@@ -199,7 +302,7 @@ final class UpdatePage {
                     f.delete();
                 }
             } catch (Exception e) {
-                err = got[0] ? L.s("Nem sikerült elindítani a telepítést.", "Could not start the install.") : L.s("A letöltés nem sikerült. Van internet?", "The download failed. Are you online?");
+                err = got[0] ? L.s("Nem sikerült elindítani a telepítést.", "Could not start the install.") : downloadError(e);
             }
             UpdateWatchdog.stop(a, true);
             final String result = err;
@@ -209,6 +312,16 @@ final class UpdatePage {
                 if (current != null) current.finish(r, result, fetched);
             } });
         } }).start();
+    }
+
+    /** A letöltési hiba okának szöveges magyarázata: idő, internet, szerver, hely, vagy a nyers üzenet. */
+    private String downloadError(Exception e) {
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        if (e instanceof java.net.SocketTimeoutException) return L.s("A letöltés időtúllépés miatt megszakadt. Próbáld újra.", "The download timed out. Try again.");
+        if (e instanceof java.net.UnknownHostException) return L.s("Nincs internetkapcsolat, vagy a letöltési szerver nem érhető el.", "No internet connection, or the download server is unreachable.");
+        if (m.startsWith("HTTP ")) return L.s("A letöltési szerver hibát adott (" + m + "). Később próbáld újra.", "The download server returned an error (" + m + "). Try again later.");
+        if (m.contains("ENOSPC") || m.toLowerCase(java.util.Locale.ROOT).contains("no space")) return L.s("Nincs elég szabad hely a letöltéshez.", "Not enough free space to download.");
+        return L.s("A letöltés nem sikerült: ", "The download failed: ") + (m.isEmpty() ? e.getClass().getSimpleName() : m);
     }
 
     /** A letöltés nézete: nagy százalék, sáv, és a szünet gomb. A nagy gomb ilyenkor eltűnik. */
@@ -266,6 +379,7 @@ final class UpdatePage {
         addRow(L.s("Készülék", "Device"), Device.get().phone, false, null);
         addRow(L.s("Chip", "Chip"), Device.get().chip, false, null);
         addRow(L.s("Verzió", "Version"), a.version(), false, null);
+        addRow(L.s("Csatorna", "Channel"), chName(), false, null);
         addRow(L.s("Utolsó keresés", "Last check"), when, false, null);
         final boolean auto = a.prefs().getBoolean("updAuto", true);
         addRow(L.s("Automatikus keresés", "Automatic check"), auto ? L.s("BE", "ON") : L.s("KI", "OFF"), false, new View.OnClickListener() { @Override public void onClick(View v) {
@@ -288,22 +402,37 @@ final class UpdatePage {
         }
     }
 
+    /** A sor ikonja a címke alapján. */
+    private int iconFor(String label) {
+        if (label.equals(L.s("Készülék", "Device"))) return R.drawable.i4_modules;
+        if (label.equals(L.s("Chip", "Chip"))) return R.drawable.i4_cpu;
+        if (label.equals(L.s("Verzió", "Version"))) return R.drawable.i4_info;
+        if (label.equals(L.s("Csatorna", "Channel"))) return R.drawable.i4_pulse;
+        if (label.equals(L.s("Utolsó keresés", "Last check"))) return R.drawable.i4_reset;
+        if (label.startsWith(L.s("Automatikus", "Automatic"))) return R.drawable.i4_bell;
+        if (label.startsWith(L.s("Csendes", "Silent"))) return R.drawable.i4_shield;
+        if (label.startsWith(L.s("Kiadás", "Release"))) return R.drawable.i4_globe;
+        return R.drawable.i4_info;
+    }
+
     private void addRow(String label, String value, boolean arrow, View.OnClickListener click) {
-        if (infoCard.getChildCount() > 0) {
-            View line = new View(a);
-            line.setBackgroundColor(LINE);
-            infoCard.addView(line, new LinearLayout.LayoutParams(-1, a.px(1)));
-        }
+        // 5.0: minden sor külön kártya (Xiaomi-szerű), nincs közös elválasztó vonal
         LinearLayout r = new LinearLayout(a);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, a.px(12), 0, a.px(12));
+        r.setPadding(a.px(16), a.px(14), a.px(16), a.px(14));
+        Ui4.frame(a, r, false);
+        android.widget.ImageView ic = Ui4.icon(a, iconFor(label), GRAY);
+        ic.setPadding(0, 0, a.px(12), 0);
+        r.addView(ic, new LinearLayout.LayoutParams(a.px(34), a.px(28)));
         r.addView(a.text(label, 16, WHITE, false), new LinearLayout.LayoutParams(0, -2, 1));
         TextView v = a.text(value, 15, GRAY, false);
         v.setGravity(Gravity.END);
         r.addView(v);
-        if (arrow) r.addView(a.text("›", 20, GRAY, false));
-        if (click != null) r.setOnClickListener(click);
-        infoCard.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        r.addView(a.text("›", 20, GRAY, false));
+        r.setOnClickListener(click != null ? click : new View.OnClickListener() { @Override public void onClick(View v) { a.openUpdateDetail(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = a.px(8);
+        infoCard.addView(r, lp);
     }
 }

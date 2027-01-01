@@ -11,13 +11,14 @@ final class Modules {
     static final Pattern ID = Pattern.compile("[A-Za-z][A-Za-z0-9._-]{1,99}");
 
     static final class Module {
-        String id = "", name = "", version = "", author = "", about = "";
+        String id = "", name = "", version = "", author = "", about = "", code = "", updateUrl = "";
         boolean off, removing, pending, boot, system, installer, zygisk, props, sepolicy;
         String title() { return name.isEmpty() ? id : name; }
         private void prop(String k, String v) {
             v = v.replace("\r", "").trim();
             if (v.length() > 400) v = v.substring(0, 400) + "…";
             if (k.equals("id")) id = v; else if (k.equals("name")) name = v; else if (k.equals("version")) version = v; else if (k.equals("author")) author = v; else if (k.equals("description")) about = v;
+            else if (k.equals("versionCode")) code = v; else if (k.equals("updateJson")) updateUrl = v;
         }
         /** Mit csinál a telefonon: a felhasználó ezt látja, mielőtt dönt. */
         String effects() {
@@ -35,7 +36,7 @@ final class Modules {
     static String list() {
         return "for p in " + DIR + "/*; do [ -f $p/module.prop ] || continue; f=; [ -e $p/disable ] && f=${f}d; [ -e $p/remove ] && f=${f}r; [ -e $p/update ] && f=${f}u; "
             + "{ [ -e $p/post-fs-data.sh ] || [ -e $p/service.sh ] || [ -e $p/boot-completed.sh ]; } && f=${f}b; [ -d $p/system ] && f=${f}s; echo \"M|${p##*/}|$f\"\n"
-            + "while IFS='=' read -r k v || [ -n \"$k\" ]; do case $k in name|version|author|description) echo \"P|$k|$v\";; esac; done < $p/module.prop; done; echo END";
+            + "while IFS='=' read -r k v || [ -n \"$k\" ]; do case $k in name|version|author|description|versionCode|updateJson) echo \"P|$k|$v\";; esac; done < $p/module.prop; done; echo END";
     }
     static List<Module> parse(List<String> lines) {
         List<Module> r = new ArrayList<Module>();
@@ -53,6 +54,34 @@ final class Modules {
             } else if (p[0].equals("P") && m != null) m.prop(p[1], p[2]);
         }
         Collections.sort(r, new Comparator<Module>() { @Override public int compare(Module a, Module b) { return a.title().compareToIgnoreCase(b.title()); } });
+        return r;
+    }
+
+    /** Biztonsági másolatok mappája: a törölt modulokat ide tesszük, így visszaállíthatók. */
+    static final String BACKUP = "/data/adb/silicool/module-backups";
+
+    /** Törlés: előbb másolat készül, csak utána kerül rá a remove-jelző. */
+    static String remove(String id) {
+        if (!ID.matcher(id).matches()) throw new IllegalArgumentException(id);
+        String d = DIR + "/" + id, b = BACKUP + "/" + id;
+        return "mkdir -p " + BACKUP + " && rm -rf " + b + " && cp -a " + d + " " + b + " && " + flag(id, true, true);
+    }
+    /** Visszaállítás: ha a modul még megvan, csak a remove-jelzőt vesszük le; ha már törlődött, a másolatból tesszük vissza. */
+    static String restore(String id) {
+        if (!ID.matcher(id).matches()) throw new IllegalArgumentException(id);
+        String d = DIR + "/" + id, b = BACKUP + "/" + id;
+        return "{ [ -d " + d + " ] || cp -a " + b + " " + d + "; } && rm -f " + d + "/remove && echo OK";
+    }
+    /** A mentett másolatok listája: B|azonosító|név. */
+    static String backups() {
+        return "for d in " + BACKUP + "/*; do [ -f \"$d/module.prop\" ] || continue; echo \"B|${d##*/}|$(grep '^name=' \"$d/module.prop\" | head -n1 | cut -d= -f2-)\"; done; echo END";
+    }
+    static List<String[]> parseBackups(List<String> lines) {
+        List<String[]> r = new ArrayList<String[]>();
+        for (String l : lines) {
+            String[] p = l.split("\\|", 3);
+            if (p.length >= 2 && p[0].equals("B") && ID.matcher(p[1]).matches()) r.add(new String[]{p[1], p.length > 2 ? p[2] : ""});
+        }
         return r;
     }
 

@@ -140,7 +140,7 @@ final class StressPage {
         for (Engine.Domain d : e.domains) {
             st.peak(d.id, d.cur);
             if (d.usage >= 0) lowSum.put(d.id, (lowSum.containsKey(d.id) ? lowSum.get(d.id) : 0) + d.usage);
-            s.append('\n').append(d.title).append(": ").append(d.cur > 0 ? MainActivity.ghz(d, d.cur) : L.s("nincs adat", "no data"))
+            s.append('\n').append(d.gpu ? L.s3("GPU órajel", "GPU clock", "Reloj de GPU") : d.title).append(": ").append(d.cur > 0 ? MainActivity.ghz(d, d.cur) : L.s("nincs adat", "no data"))
              .append(d.max > 0 ? "  /  max " + MainActivity.ghz(d, d.max) : "").append(d.usage < 0 ? "" : "  •  " + d.usage + "%");
         }
         if (e.throttled) s.append(L.s("\nAz app hővédelme most visszavesz", "\nThe app's heat guard is slowing it down"));

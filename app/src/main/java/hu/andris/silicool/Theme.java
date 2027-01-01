@@ -5,12 +5,14 @@ import android.graphics.*;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 
-/** Kiemelőszín és háttér. A figyelmeztetések és a hőfok mindig piros marad, mert ott a színnek jelentése van. */
+/** Kiemelőszín és háttér. 5.0: a piros helyett navy-kék és lila árnyalatok. A figyelmeztetések a lila/sárga árnyalatokat használják. */
 final class Theme {
     /** Élénk szín vonalakhoz és címekhez. */
-    static final int[] BRIGHT = {0xFFFF3B3B, 0xFFA78BFA, 0xFF38BDF8, 0xFF34D399, 0xFFFF4FB0, 0xFFFACC15};
+    static final int[] BRIGHT = {0xFFFF3B3B, 0xFFA78BFA, 0xFF38BDF8, 0xFF34D399, 0xFFFF9F0A, 0xFFFACC15};
+    /** Vöröses-lila kártyakeret (5.0 vizuális rendszer): vékony, finom fényű. */
+    static final int CARD_STROKE = 0x80B03A6E;
     /** Sötétebb változat gombokhoz, amin a fehér felirat is jól olvasható. */
-    private static final int[] SOLID = {0xFFC92A2A, 0xFF6D3FE0, 0xFF0A78B5, 0xFF0B7F56, 0xFFC2247F, 0xFF8F6A00};
+    private static final int[] SOLID = {0xFFC92A2A, 0xFF6D3FE0, 0xFF0A78B5, 0xFF0B7F56, 0xFFC2690A, 0xFF8F6A00};
     private static final int[] STYLE = {R.style.App, R.style.App_Purple, R.style.App_Blue, R.style.App_Green, R.style.App_Pink, R.style.App_Yellow};
     /** Pro-témák (arany, ezüst). Külön tömb és külön mentés, így a coin-vásárolt témák indexe nem változik. */
     static final int[] PRO_BRIGHT = {0xFFF5C451, 0xFFCBD5E1};
@@ -31,6 +33,8 @@ final class Theme {
     static int proColor = -1;
 
     static void load(SharedPreferences p) {
+        // 5.0 PRE-BETA: egyszeri átállás a piros neon alapra (a felhasználó későbbi választása érintetlen)
+        if (!p.getBoolean("v51red", false)) p.edit().putInt("themeColor", 0).putBoolean("v51red", true).apply();
         color = Math.max(0, Math.min(BRIGHT.length - 1, p.getInt("themeColor", 0)));
         gray = p.getBoolean("themeGray", false);
         skin = Math.max(0, Math.min(2, p.getInt("skin", 1)));
@@ -43,15 +47,21 @@ final class Theme {
         return i == 0 ? L.s("Arany", "Gold") : L.s("Ezüst", "Silver");
     }
     static String name(int i) {
-        return i == 0 ? L.s("Piros", "Red") : i == 1 ? L.s("Lila", "Purple") : i == 2 ? L.s("Kék", "Blue") : i == 3 ? L.s("Zöld", "Green") : i == 4 ? L.s("Rózsaszín", "Pink") : L.s("Sárga", "Yellow");
+        return i == 0 ? L.s("Piros", "Red") : i == 1 ? L.s("Lila", "Purple") : i == 2 ? L.s("Kék", "Blue") : i == 3 ? L.s("Zöld", "Green") : i == 4 ? L.s("Narancs", "Orange") : L.s("Sárga", "Yellow");
     }
     static int accent() { if (secret) return SECRET_BRIGHT; return proColor >= 0 ? PRO_BRIGHT[proColor] : BRIGHT[color]; }
     static int solid() { if (secret) return SECRET_SOLID; return proColor >= 0 ? PRO_SOLID[proColor] : SOLID[color]; }
     static int style() { if (secret) return R.style.App_Green; return proColor >= 0 ? PRO_STYLE[proColor] : STYLE[color]; }
-    static int bg(boolean gray) { return gray ? 0xFF1B1D25 : 0xFF000000; }
+    static int bg(boolean gray) { return gray ? 0xFF1B1D25 : 0xFF0B0B0F; }
     static int bg() { return bg(gray); }
 
     /** Háttér két elmosott fényfolttal: jobb felül és bal alul. */
+    /** 5.0: az app háttere a fekete-vörös háttérkép sötét átfedéssel; a skin 0 sima színt kap. */
+    static Drawable background(android.content.Context c) {
+        if (skin == 0) return new ColorDrawable(bg());
+        return c.getResources().getDrawable(R.drawable.bg_app);
+    }
+
     static Drawable background() {
         if (skin == 0) return new ColorDrawable(bg());
         final int base = bg(), glow = accent() & 0x00FFFFFF;

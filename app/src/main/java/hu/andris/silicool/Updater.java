@@ -13,7 +13,7 @@ final class Updater {
     /** Pár bájtos fájl a legutóbbi verziószámmal: ezt sűrűn is lehet nézni, a GitHub API-t óránként csak 60-szor. */
     static final String LATEST = "https://raw.githubusercontent.com/andriszsigri5187/SiliCool-releases/main/latest.txt";
     /** Verziószám: 2–5 rész, a részei legfeljebb 8 jegyűek (pl. 1.0.5.10 vagy 1.0.6.0.20261224). A végén állhat „.BETA” (pl. 2.0.3.1.BETA); a sorrendben a számsor dönt. */
-    static final String VER = "\\d{1,4}(\\.\\d{1,8}){1,4}(\\.BETA)?";
+    static final String VER = "\\d{1,4}(\\.\\d{1,8}){1,4}(\\.(BETA|ALPHA))?";
 
     /** A fájl első verziószáma, vagy üres. */
     static String latest(String file) {
@@ -100,7 +100,7 @@ final class Updater {
             String v = o.optString("tag_name", "").replaceFirst("^[vV]", ""), url = o.optString("html_url", "");
             boolean dev = v.endsWith("-dev");
             if (dev) v = v.substring(0, v.length() - 4);
-            String kind = dev ? "dev" : v.endsWith(".BETA") || o.optBoolean("prerelease") ? "beta" : "stable";
+            String kind = dev || v.endsWith(".ALPHA") ? "dev" : v.endsWith(".BETA") || o.optBoolean("prerelease") ? "beta" : "stable";
             if (!kind.equals(want)) continue;
             if (o.optBoolean("draft") || !v.matches(VER) || !url.matches("https://github\\.com/[A-Za-z0-9-]+/SiliCool(-releases)?/releases/.*")) continue;
             if (compare(v, best == null ? current : best.version) > 0) {

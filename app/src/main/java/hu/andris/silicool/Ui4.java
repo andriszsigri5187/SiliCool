@@ -21,9 +21,9 @@ final class Ui4 {
     static void frame(Page a, View v, boolean on) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, on
                 ? new int[]{(Theme.solid() & 0x00FFFFFF) | 0xB3000000, (Theme.solid() & 0x00FFFFFF) | 0x40000000}
-                : Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xF0161214, 0xF00C0B0D});
+                : Theme.gray ? new int[]{0xF0333641, 0xF0262832} : new int[]{0xD2171419, 0xBE0B0A0E});
         g.setCornerRadius(a.px(16));
-        g.setStroke(a.px(1), (Theme.accent() & 0x00FFFFFF) | (on ? 0xFF000000 : 0x55000000));
+        g.setStroke(a.px(1), on ? (Theme.accent() & 0x00FFFFFF) | 0xFF000000 : Theme.CARD_STROKE);
         v.setBackground(g);
     }
 

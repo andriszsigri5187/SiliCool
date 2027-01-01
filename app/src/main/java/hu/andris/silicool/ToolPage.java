@@ -34,7 +34,7 @@ abstract class ToolPage extends Page {
         getWindow().setNavigationBarColor(Theme.bg());
         LinearLayout shell = col();
         shell.setFitsSystemWindows(true);
-        shell.setBackground(Theme.background());
+        shell.setBackground(Theme.background(this));
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         shell.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));

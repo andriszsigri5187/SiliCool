@@ -3,6 +3,7 @@ package hu.andris.silicool;
 import android.app.AlertDialog;
 import android.content.*;
 import android.net.Uri;
+import org.json.JSONObject;
 import android.view.View;
 import android.widget.*;
 import java.io.*;
@@ -15,6 +16,7 @@ public final class ModulesPage extends ToolPage {
     private LinearLayout list, tools;
     private List<Modules.Module> mods = new ArrayList<Modules.Module>();
     private boolean changed;
+    private List<String[]> backups = new ArrayList<String[]>();
 
     @Override String title() { return L.s("Modulok", "Modules"); }
     @Override String subtitle() { return "Magisk / KernelSU"; }
@@ -33,10 +35,11 @@ public final class ModulesPage extends ToolPage {
         if (sh.uid != 0) throw new IOException(L.s("🔒 Root szükséges. A modulok a rendszer zárt részében vannak, oda a Shizuku nem fér hozzá.", "🔒 Root required. Modules live in a protected part of the system that Shizuku cannot reach."));
     }
     private void load() {
-        go(new Work<List<Modules.Module>>() { @Override public List<Modules.Module> run(RootShell sh) throws Exception {
+        go(new Work<Object[]>() { @Override public Object[] run(RootShell sh) throws Exception {
             needRoot(sh);
-            return Modules.parse(sh.run(Modules.list()));
-        } }, new Done<List<Modules.Module>>() { @Override public void got(List<Modules.Module> r) { mods = r; show(); } },
+            List<Modules.Module> m = Modules.parse(sh.run(Modules.list()));
+            return new Object[]{m, Modules.parseBackups(sh.run(Modules.backups()))};
+        } }, new Done<Object[]>() { @Override public void got(Object[] r) { mods = (List<Modules.Module>) r[0]; backups = (List<String[]>) r[1]; show(); } },
         new Done<String>() { @Override public void got(String e) { info.setText(e); info.setTextColor(WARN); tools.removeAllViews(); list.removeAllViews(); } });
     }
 
@@ -62,16 +65,72 @@ public final class ModulesPage extends ToolPage {
             if (!m.off && Modules.conflicts(m)) k.addView(text(L.s("⚠ A neve alapján ütközhet a SiliCool profiljaival", "⚠ Judging by its name, it may conflict with SiliCool's profiles"), 13, WARN, false));
             k.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { menu(m); } });
         }
+        boolean header = false;
+        for (final String[] b : backups) {
+            boolean present = false;
+            for (Modules.Module m : mods) if (m.id.equals(b[0]) && !m.removing) present = true;
+            if (present) continue;
+            if (!header) { list.addView(text(L.s("Visszaállítható modulok", "Restorable modules"), 13, GRAY, true)); header = true; }
+            LinearLayout k = card(list);
+            k.addView(text(b[1].isEmpty() ? b[0] : b[1], 16, WHITE, true));
+            k.addView(text(L.s("Mentett másolat, törlés után is megvan", "Saved copy, kept after removal"), 13, GRAY, false));
+            k.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
+                dialog(L.s("Visszaállítás", "Restore"), L.s("Visszaállítod ezt a modult a mentett másolatból? Újraindítás után él.\n\n", "Restore this module from the saved copy? It takes effect after a restart.\n\n") + b[0], L.s("Visszaállítás", "Restore"), new Runnable() { @Override public void run() {
+                    cmd(Modules.restore(b[0]), L.s("Nem sikerült visszaállítani.", "Could not restore it."));
+                } });
+            } });
+        }
+    }
+
+    /** Frissítés-keresés a modul saját updateJson-jából. Csak https, és csak a verziót nézi; a telepítés a szokásos úton megy. */
+    private void checkUpdate(final Modules.Module m) {
+        if (!m.updateUrl.startsWith("https://")) { tell(L.s("Frissítés", "Update"), L.s("Ennek a modulnak nincs biztonságos frissítési forrása.", "This module has no secure update source.")); return; }
+        busy = true;
+        info.setText(L.s("Frissítés keresése…", "Checking for updates…"));
+        go(new Work<String[]>() { @Override public String[] run(RootShell sh) throws Exception {
+            JSONObject j = new JSONObject(Updater.get(m.updateUrl));
+            return new String[]{j.optString("version"), j.optString("versionCode"), j.optString("zipUrl")};
+        } }, new Done<String[]>() { @Override public void got(final String[] r) {
+            busy = false; show();
+            boolean newer;
+            try { newer = Integer.parseInt(r[1]) > Integer.parseInt(m.code); }
+            catch (NumberFormatException e) { newer = !r[0].isEmpty() && !r[0].equals(m.version); }
+            if (!newer) { tell(L.s("Frissítés", "Update"), L.s("A modul naprakész.", "The module is up to date.")); return; }
+            final String zip = r[2];
+            dialog(L.s("Frissítés elérhető", "Update available"), m.title() + "  " + m.version + " → " + r[0] + "\n\n" + L.s("Megnyitom a letöltési linket? A telepítést a modul ZIP-jével, a szokásos ellenőrzéssel csinálod.", "Open the download link? You install the ZIP with the usual checks."), L.s("Megnyitom", "Open"), new Runnable() { @Override public void run() {
+                if (zip.startsWith("https://")) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(zip)));
+                else toast(L.s("Nincs letöltési link.", "No download link."));
+            } });
+        } }, new Done<String>() { @Override public void got(String e) { busy = false; show(); tell(L.s("Frissítés", "Update"), L.s("Nem sikerült ellenőrizni: ", "Could not check: ") + e); } });
     }
 
     private void menu(final Modules.Module m) {
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(m.title()).setMessage((m.about.isEmpty() ? "" : m.about + "\n\n") + "ID: " + m.id + "\n" + m.effects().trim()).setNegativeButton(L.s("Bezárás", "Close"), null);
-        if (!m.removing) b.setPositiveButton(m.off ? L.s("Bekapcsolás", "Turn on") : L.s("Kikapcsolás", "Turn off"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { flag(m, false, !m.off); } });
-        b.setNeutralButton(m.removing ? L.s("Mégse törlöm", "Keep it") : L.s("Törlés", "Remove"), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
-            if (m.removing) flag(m, true, false);
-            else dialog(L.s("Törlés", "Remove"), L.s("Törlöd ezt a modult? Újraindításkor tűnik el.\n\n", "Remove this module? It disappears at the next restart.\n\n") + m.title(), L.s("Törlés", "Remove"), new Runnable() { @Override public void run() { flag(m, true, true); } });
-        } });
-        b.show();
+        final List<String> items = new ArrayList<String>();
+        final List<Runnable> acts = new ArrayList<Runnable>();
+        items.add(L.s("Részletek", "Details"));
+        acts.add(new Runnable() { @Override public void run() { details(m); } });
+        if (!m.removing) {
+            items.add(m.off ? L.s("Bekapcsolás", "Turn on") : L.s("Kikapcsolás", "Turn off"));
+            acts.add(new Runnable() { @Override public void run() { flag(m, false, !m.off); } });
+        }
+        if (!m.updateUrl.isEmpty()) {
+            items.add(L.s("Frissítés keresése", "Check for updates"));
+            acts.add(new Runnable() { @Override public void run() { checkUpdate(m); } });
+        }
+        if (m.removing) {
+            items.add(L.s("Mégse, megtartom", "Keep it"));
+            acts.add(new Runnable() { @Override public void run() { flag(m, true, false); } });
+        } else {
+            items.add(L.s("Törlés (visszaállítható)", "Remove (restorable)"));
+            acts.add(new Runnable() { @Override public void run() {
+                dialog(L.s("Törlés", "Remove"), L.s("Törlöd ezt a modult? Újraindításkor tűnik el. Másolatot készítek róla, így később visszaállítható.\n\n", "Remove this module? It disappears at the next restart. A copy is kept, so you can restore it later.\n\n") + m.title(), L.s("Törlés", "Remove"), new Runnable() { @Override public void run() { cmd(Modules.remove(m.id), L.s("Nem sikerült törölni.", "Could not remove it.")); } });
+            } });
+        }
+        new AlertDialog.Builder(this).setTitle(m.title()).setItems(items.toArray(new String[0]), new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { acts.get(w).run(); } })
+            .setNegativeButton(L.s("Bezárás", "Close"), null).show();
+    }
+    private void details(final Modules.Module m) {
+        new AlertDialog.Builder(this).setTitle(m.title()).setMessage((m.about.isEmpty() ? "" : m.about + "\n\n") + "ID: " + m.id + "\n" + m.effects().trim()).setNegativeButton(L.s("Bezárás", "Close"), null).show();
     }
     private void flag(final Modules.Module m, boolean remove, boolean on) { cmd(Modules.flag(m.id, remove, on), L.s("Nem sikerült módosítani a modult.", "Could not change the module.")); }
     private void cmd(final String c, final String fail) {

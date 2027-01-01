@@ -12,7 +12,7 @@ service cloud.firestore {
     // Frissítés-követő: most csak a készítő fiókja olvashatja és írhatja (nem nyilvános).
     // Nyilvánossá tételkor a read feltételt ki kell cserélni: allow read: if true;
     match /tracker/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == "0E0FjxcmISaxwqgzg9QHfVU14WQ2";
+      allow read, write: if request.auth != null && request.auth.uid == "xtR32i8pJxTsiCHXizQsYke3yAp1";
     }
     // A users/{uid} coin-mezőit a következő lépésben, a coin-műveletekkel együtt zárjuk.
   }

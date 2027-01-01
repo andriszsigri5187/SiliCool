@@ -59,6 +59,15 @@ final class Trace {
     }
     private static String n(float v) { return Float.isNaN(v) ? "-" : String.format(Locale.ROOT, "%.1f", v); }
 
+    /** Törli a memóriabeli mérési pontokat, a sorokat és a műveleti naplófájlt. Visszaadja, sikerült-e a fájl törlése. */
+    synchronized boolean clear() {
+        lines.clear();
+        points.clear();
+        lastProfile = null;
+        lastThrottle = false;
+        return file == null || !file.exists() || file.delete();
+    }
+
     synchronized String text() {
         StringBuilder b = new StringBuilder();
         for (String l : lines) b.append(l).append('\n');

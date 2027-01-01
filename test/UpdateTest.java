@@ -35,6 +35,11 @@ public final class UpdateTest {
         check("stabil van: a béta nem jön", "2.0.3.0".equals(Updater.newest("[" + stable + "," + beta + "]", "2.0.2.9", Pass.STABLE).version));
         check("béta után nincs visszalépés", Updater.newest("[" + beta + "]", "2.0.3.1.BETA", Pass.BETA) == null);
         check("béta és kiadás azonos számsor: nem frissítés", Updater.compare("2.0.3.1", "2.0.3.1.BETA") == 0);
+        String alpha = "{\"tag_name\":\"v5.0.0.1.ALPHA\",\"html_url\":\"https://github.com/andriszsigri5187/SiliCool-releases/releases/tag/v5.0.0.1.ALPHA\",\"prerelease\":true,\"draft\":false,\"body\":\"\",\"assets\":[]}";
+        check("alfa verziószám elfogadott", Updater.latest("5.0.0.1.ALPHA\n").equals("5.0.0.1.ALPHA"));
+        check("alfa kiadás a fejlesztői csatornán", "5.0.0.1.ALPHA".equals(Updater.newest("[" + alpha + "]", "5.0.0.0.BETA", Pass.DEV).version));
+        check("alfa nem látszik a béta csatornán", Updater.newest("[" + alpha + "]", "5.0.0.0.BETA", Pass.BETA) == null);
+        check("alfa nem látszik a stabil csatornán", Updater.newest("[" + alpha + "]", "4.200.4.2", Pass.STABLE) == null);
         check("béta > előző kiadás", Updater.compare("2.0.3.1.BETA", "2.0.3.0") > 0);
         check("azonos béta: egyenlő", Updater.compare("2.0.3.1.BETA", "2.0.3.1.BETA") == 0);
 
